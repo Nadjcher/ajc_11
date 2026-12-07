@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run gate)",
+      "Bash(npm run test:*)",
+      "Bash(npm run e2e:*)",
+      "Bash(npm run build)",
+      "Bash(npm run lint)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx vitest run:*)",
+      "Bash(npx playwright test:*)"
+    ],
+    "deny": [
+      "Edit(template/scripts/gate.sh)",
+      "Edit(apps/*/scripts/gate.sh)"
+    ]
+  }
+}
