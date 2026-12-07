@@ -15,7 +15,7 @@ beforeAll(async () => {
 
 describe("isolation entre utilisateurs", () => {
   test("chacun ne voit que ses projets", async () => {
-    const a = await createProject(db, "alice", { name: "Projet d'Alice" });
+    const a = (await createProject(db, "alice", { name: "Projet d'Alice" })) as { id: string };
     await createProject(db, "bob", { name: "Projet de Bob" });
 
     expect((await listProjects(db, "alice")).map((p) => p.id)).toEqual([a.id]);
@@ -39,6 +39,30 @@ test("les projets les plus récents sont en tête, même créés dans la même m
   const names = ["Un", "Deux", "Trois", "Quatre", "Cinq"];
   for (const name of names) await createProject(db, "chloe", { name });
   expect((await listProjects(db, "chloe")).map((p) => p.name)).toEqual([...names].reverse());
+});
+
+describe("limite du plan gratuit", () => {
+  test("refuse au-delà de la limite, sans toucher aux autres utilisateurs", async () => {
+    await db.insert(user).values([
+      { id: "dora", name: "Dora", email: "dora@test.local" },
+      { id: "eric", name: "Éric", email: "eric@test.local" },
+    ]);
+    expect(await createProject(db, "dora", { name: "1" }, 2)).toMatchObject({ name: "1" });
+    expect(await createProject(db, "dora", { name: "2" }, 2)).toMatchObject({ name: "2" });
+    expect(await createProject(db, "dora", { name: "3" }, 2)).toBe("limite");
+    expect(await listProjects(db, "dora")).toHaveLength(2);
+
+    expect(await createProject(db, "eric", { name: "1" }, 2)).toMatchObject({ name: "1" });
+    // Sans limite (plan Pro) : rien ne bloque.
+    expect(await createProject(db, "dora", { name: "3" })).toMatchObject({ name: "3" });
+  });
+
+  test("des créations simultanées ne dépassent pas la limite", async () => {
+    await db.insert(user).values({ id: "fred", name: "Fred", email: "fred@test.local" });
+    const results = await Promise.all(Array.from({ length: 8 }, (_, i) => createProject(db, "fred", { name: `p${i}` }, 3)));
+    expect(results.filter((r) => r === "limite")).toHaveLength(5);
+    expect(await listProjects(db, "fred")).toHaveLength(3);
+  });
 });
 
 describe("validation de la saisie", () => {

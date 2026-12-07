@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/auth/session";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -30,7 +31,10 @@ async function Dashboard() {
         <h1 className="min-w-0 break-words text-2xl font-bold">
           Bonjour <span data-testid="nom">{user.name}</span>
         </h1>
-        <SignOutButton />
+        <nav className="flex items-center gap-3">
+          <Link href="/app/abonnement" className={ui.link}>Abonnement</Link>
+          <SignOutButton />
+        </nav>
       </header>
 
       <ProjectForm />

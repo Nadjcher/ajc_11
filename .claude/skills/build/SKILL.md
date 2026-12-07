@@ -17,6 +17,8 @@ Le gate doit être vert avant d'écrire la moindre fonction. Renommer ensuite «
 | Configuration | `src/env.ts` | Toute variable y est déclarée et validée ; lire via `env()`, jamais `process.env`. |
 | Base | `src/db/` | `getDb()`. Postgres si `DATABASE_URL`, sinon base embarquée. Même SQL dans les deux cas. |
 | Comptes | `src/auth/` | `requireUser()` côté serveur, `authClient` côté navigateur. Limitation de débit et contrôle d'origine inclus. |
+| E-mails | `src/lib/mail/` | `getMailer().send({to, subject, text})`. Resend si la clé est fournie, sinon boîte de test lisible sur `/api/dev/outbox?to=…` (local et tests seulement). Modèles des e-mails de compte dans `src/auth/emails.ts`. |
+| Paiement | `src/lib/billing/`, `src/features/billing/` | `getSubscription(db, userId)` et `isPro()` pour connaître le plan ; limites du plan gratuit dans `plan.ts`. Écran `/app/abonnement`. Le plan ne change que par `/api/billing/webhook` : ne jamais l'écrire ailleurs. Sans clés Stripe, paiement simulé sur `/dev/paiement` (local et tests seulement). |
 | Journal | `src/lib/logger.ts` | Une ligne JSON par événement. Jamais de secret ni de saisie utilisateur. |
 | Santé | `/api/health` | Vérifie la base. |
 | Sécurité HTTP | `next.config.ts` | Politique de contenu stricte : tout service tiers s'y ajoute explicitement. |
@@ -40,7 +42,7 @@ Une fonction = un dossier `src/features/<nom>/` :
 - Cette version de Next.js diffère de ce que tu connais : suivre `AGENTS.md` de l'app et lire le guide concerné dans `node_modules/next/dist/docs/` avant d'utiliser une API dont tu n'es pas sûr. Ne pas écraser `next.config.ts` : le modifier.
 - Chaque écran gère ses états vide, chargement et erreur. Lisible à 375 px de large.
 - Tout ce que l'interface interdit, le serveur l'interdit aussi, et un test le prouve en appelant le serveur directement.
-- Service tiers (paiement, e-mail) : derrière une interface dans `src/lib/`, avec une implémentation de test. Sans clé disponible, le dire dans le résumé : ne pas simuler un succès.
+- Tout nouveau service tiers : derrière une interface dans `src/lib/`, avec une implémentation de test, comme `mail/` et `billing/`. Sans clé disponible, le dire dans le résumé : ne pas simuler un succès.
 - Pas de fonction, d'option ni de dépendance absente de la spec.
 - Après deux échecs sur la même erreur, s'arrêter, relire le message complet et la doc, puis changer d'approche. Après quatre, demander à l'humain.
 
@@ -50,6 +52,8 @@ Une fonction = un dossier `src/features/<nom>/` :
 - Attendre la fin de l'hydratation avant d'agir sur un formulaire client (`main[data-ready=true]`, voir `AuthForm`), et désactiver l'envoi tant qu'elle n'est pas finie.
 - Lire la session ou la base hors d'un `<Suspense>` fait échouer le build. `export const dynamic` est refusé : utiliser `await connection()` dans une route.
 - L'authentification limite les tentatives par adresse : les tests passent par le `test` de `e2e/helpers.ts`, qui donne une adresse distincte à chacun.
+- Un compte doit confirmer son adresse avant de se connecter : dans les tests, créer les comptes avec `signUp` de `e2e/helpers.ts`, qui suit le lien reçu (`mailLink`).
+- Une limite de plan se vérifie dans le repo, dans la même transaction que l'écriture (voir `createProject`), pas seulement dans l'écran.
 
 ## Fin
 Coller la sortie complète de `npm run gate`. Lister ce qui dépend d'une clé ou d'un service non branché. Étape suivante : `/usine qa <slug>`.

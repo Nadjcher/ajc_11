@@ -1,4 +1,4 @@
-import { addProject, expect, newEmail, PASSWORD, projets, ready, signIn, signUp, test, watchConsole } from "./helpers";
+import { addProject, expect, mailLink, newClient, newEmail, PASSWORD, projets, ready, register, signIn, signUp, test, watchConsole } from "./helpers";
 
 test("inscription, déconnexion, reconnexion", async ({ page }) => {
   const errors = watchConsole(page);
@@ -74,24 +74,80 @@ test("mauvais mot de passe et compte inconnu donnent le même message", async ({
   await expect(page.getByTestId("erreur")).toHaveText("E-mail ou mot de passe incorrect.");
 });
 
-test("l'inscription refuse un mot de passe court et une adresse déjà prise", async ({ page }) => {
-  const email = await signUp(page, "Farid");
+test("l'inscription refuse un mot de passe court", async ({ page }) => {
+  await register(page, "Autre", newEmail(), "court");
+  await expect(page.getByTestId("erreur")).toContainText("au moins 10 caractères");
+  await expect(page).toHaveURL(/\/inscription$/);
+});
+
+test("sans confirmation de l'adresse, pas de connexion", async ({ page }) => {
+  const email = await register(page, "Farid");
+  await expect(page.getByTestId("confirmation")).toContainText(email);
+
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/connexion$/);
+
+  await signIn(page, email);
+  await expect(page.getByTestId("erreur")).toContainText("Confirmez d'abord votre adresse");
+  await expect(page).toHaveURL(/\/connexion$/);
+});
+
+test("s'inscrire avec une adresse déjà prise ne révèle rien et prévient le titulaire", async ({ page, browser }) => {
+  const email = await signUp(page, "Titulaire");
+
+  const intrus = await newClient(browser);
+  await register(intrus, "Intrus", email, "un-autre-mot-de-passe-9");
+  // Même écran que pour une adresse libre.
+  await expect(intrus.getByTestId("confirmation")).toContainText(email);
+  await mailLink(page, email, /déjà un compte/);
+
+  // Le compte du titulaire est intact.
+  await signIn(intrus, email, "un-autre-mot-de-passe-9");
+  await expect(intrus.getByTestId("erreur")).toHaveText("E-mail ou mot de passe incorrect.");
+});
+
+test("mot de passe oublié : le lien reçu permet d'en choisir un nouveau", async ({ page }) => {
+  const errors = watchConsole(page);
+  const email = await signUp(page, "Gaëlle");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page.goto("/inscription");
+  await page.goto("/connexion");
+  await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
+  // Rechargement : après une navigation interne, la page de connexion reste dans le DOM, masquée, avec les mêmes libellés.
+  await page.reload();
   await ready(page);
-  await page.getByLabel("Nom").fill("Autre");
-  await page.getByLabel("Adresse e-mail").fill(newEmail());
-  await page.getByLabel("Mot de passe").fill("court");
-  await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByTestId("erreur")).toContainText("au moins 10 caractères");
-
   await page.getByLabel("Adresse e-mail").fill(email);
-  await page.getByLabel("Mot de passe").fill(PASSWORD);
-  await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByTestId("erreur")).toHaveText("Impossible de créer un compte avec cette adresse.");
-  await expect(page).toHaveURL(/\/inscription$/);
+  await page.getByRole("button", { name: "Recevoir le lien" }).click();
+  await expect(page.getByTestId("confirmation")).toContainText("Si un compte existe");
+
+  await page.goto(await mailLink(page, email, /Réinitialisez/));
+  await expect(page).toHaveURL(/\/reinitialisation\?token=/);
+  await ready(page);
+  const nouveau = "nouveau-mot-de-passe-77";
+  await page.getByLabel("Nouveau mot de passe").fill(nouveau);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByTestId("notice")).toContainText("Mot de passe modifié");
+
+  await signIn(page, email);
+  await expect(page.getByTestId("erreur")).toHaveText("E-mail ou mot de passe incorrect.");
+  await signIn(page, email, nouveau);
+  await expect(page).toHaveURL(/\/app$/);
+  expect(errors.filter((e) => !e.includes("401"))).toEqual([]);
+});
+
+test("mot de passe oublié : même réponse pour une adresse inconnue", async ({ page }) => {
+  await page.goto("/mot-de-passe-oublie");
+  await ready(page);
+  await page.getByLabel("Adresse e-mail").fill(newEmail("inconnu"));
+  await page.getByRole("button", { name: "Recevoir le lien" }).click();
+  await expect(page.getByTestId("confirmation")).toContainText("Si un compte existe");
+});
+
+test("un lien de réinitialisation sans jeton est refusé proprement", async ({ page }) => {
+  await page.goto("/reinitialisation");
+  await expect(page.getByTestId("erreur")).toContainText("incomplet, déjà utilisé ou expiré");
 });
 
 test("une requête venue d'un autre site est refusée", async ({ request }) => {

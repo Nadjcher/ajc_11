@@ -2,19 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { authClient, authErrorMessage } from "@/auth/client";
 import { MAX_NAME, MAX_PASSWORD, MIN_PASSWORD } from "@/auth/policy";
 import { ui } from "./ui";
-
-const noop = () => () => {};
+import { useHydrated } from "./useHydrated";
 
 export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
   const router = useRouter();
-  // Faux tant que la page n'est pas interactive : évite un envoi classique du formulaire, mot de passe dans l'URL.
-  const ready = useSyncExternalStore(noop, () => true, () => false);
+  const ready = useHydrated();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [sentTo, setSentTo] = useState("");
   const signUp = mode === "inscription";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,10 +35,15 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
     setError("");
     try {
       const result = signUp
-        ? await authClient.signUp.email({ name, email, password })
-        : await authClient.signIn.email({ email, password });
+        ? await authClient.signUp.email({ name, email, password, callbackURL: "/app" })
+        : await authClient.signIn.email({ email, password, callbackURL: "/app" });
       if (result.error) {
         setError(authErrorMessage(result.error));
+        return;
+      }
+      if (signUp) {
+        // Même écran que l'adresse soit nouvelle ou déjà inscrite : on ne révèle pas qui a un compte.
+        setSentTo(email);
         return;
       }
       router.push("/app");
@@ -49,6 +53,18 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
     } finally {
       setPending(false);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <main data-ready className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
+        <h1 className="text-2xl font-bold">Vérifiez votre boîte</h1>
+        <p data-testid="confirmation" className="break-words text-stone-700">
+          Nous avons écrit à <strong>{sentTo}</strong>. Ouvrez le lien reçu pour activer votre compte.
+        </p>
+        <p className="text-sm text-stone-700">Rien reçu après quelques minutes ? Regardez les indésirables.</p>
+      </main>
+    );
   }
 
   return (
@@ -76,11 +92,14 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
           {pending ? "Un instant…" : signUp ? "Créer mon compte" : "Me connecter"}
         </button>
       </form>
-      <p className="text-sm text-stone-700">
-        {signUp ? "Déjà inscrit ? " : "Pas encore de compte ? "}
-        <Link href={signUp ? "/connexion" : "/inscription"} className={ui.link}>
-          {signUp ? "Se connecter" : "Créer un compte"}
-        </Link>
+      <p className="flex flex-col gap-2 text-sm text-stone-700">
+        {!signUp && <Link href="/mot-de-passe-oublie" className={ui.link}>Mot de passe oublié ?</Link>}
+        <span>
+          {signUp ? "Déjà inscrit ? " : "Pas encore de compte ? "}
+          <Link href={signUp ? "/connexion" : "/inscription"} className={ui.link}>
+            {signUp ? "Se connecter" : "Créer un compte"}
+          </Link>
+        </span>
       </p>
     </main>
   );

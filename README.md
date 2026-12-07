@@ -18,7 +18,9 @@ Après le cadrage et après la spec, relisez le fichier puis remplacez sa premi�
 |---|---|---|
 | Application | Next.js, TypeScript strict, Tailwind | Un seul langage du navigateur à la base. |
 | Base de données | Postgres via Drizzle ; base embarquée (PGlite) en local et en test | Aucun service à installer pour développer ou tester, et le même SQL qu'en production. |
-| Comptes | Better Auth, e-mail et mot de passe | Sessions en base, mots de passe hachés, limitation des tentatives, contrôle d'origine. |
+| Comptes | Better Auth, e-mail et mot de passe | Sessions en base, mots de passe hachés, adresse vérifiée par e-mail avant toute connexion, mot de passe oublié, limitation des tentatives, contrôle d'origine. |
+| E-mails | Interface `Mailer` (`src/lib/mail/`) : Resend en production, boîte de test en local | Aucun compte tiers pour développer ou tester ; les tests lisent réellement les e-mails envoyés. |
+| Paiement | Abonnement Stripe derrière l'interface `Billing` (`src/lib/billing/`), paiement simulé en local | Le plan vient uniquement des notifications signées de Stripe ; le simulateur emprunte le même chemin que le vrai. |
 | Isolation | Un `repo.ts` par fonction, filtré par utilisateur | Lire ou modifier la donnée d'un autre est impossible par construction, et testé. |
 | Configuration | `src/env.ts`, validée au démarrage | Une app mal configurée refuse de démarrer au lieu d'échouer plus tard. |
 | Sécurité HTTP | Politique de contenu stricte et en-têtes dans `next.config.ts` | Tout service tiers doit être autorisé explicitement. |
@@ -26,7 +28,9 @@ Après le cadrage et après la spec, relisez le fichier puis remplacez sa premi�
 
 `src/features/projects/` est la fonction d'exemple : table, validation, accès aux données, actions, écran et tests. Toute nouvelle fonction la copie.
 
-Pas encore dans le socle : paiement, envoi d'e-mails (donc vérification d'adresse et mot de passe oublié), comptes d'équipe.
+Le plan gratuit est limité à 3 projets (`src/features/billing/plan.ts`) ; l'abonnement lève la limite. Sans clés Stripe, le paiement est simplement désactivé et rien n'est limité.
+
+Pas encore dans le socle : comptes d'équipe, factures personnalisées, plusieurs offres.
 
 ### Démarrer en local
 ```
@@ -36,15 +40,20 @@ npm install && npm run dev
 ```
 
 ### Mettre en production
-1. Fournir `APP_URL`, `AUTH_SECRET` et `DATABASE_URL` (Postgres).
-2. Appliquer les migrations : `npm run db:migrate`.
-3. `npm run build && npm run start`.
+1. Fournir `APP_URL` (en https), `AUTH_SECRET`, `DATABASE_URL` (Postgres), `RESEND_API_KEY` et `MAIL_FROM` (une adresse d'un domaine vérifié chez Resend). L'app refuse de démarrer s'il en manque une.
+2. Pour le paiement, fournir ensemble `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` (le prix de l'abonnement) et `STRIPE_WEBHOOK_SECRET`. Dans Stripe, déclarer la notification `https://<votre-domaine>/api/billing/webhook` pour les événements `customer.subscription.created`, `customer.subscription.updated` et `customer.subscription.deleted`, et activer le portail client.
+3. Appliquer les migrations : `npm run db:migrate`.
+4. `npm run build && npm run start`.
 
-Les tentatives de connexion sont limitées de deux façons : par compte visé (10 essais par quart d'heure, quelle que soit l'adresse du client) et par adresse de client. La seconde lit l'en-tête `x-forwarded-for` : l'app doit être derrière un hébergeur ou un proxy qui l'écrit lui-même, et s'il y en a plusieurs en cascade, déclarez leurs adresses dans `TRUSTED_PROXIES`.
+Avant d'ouvrir au public, faites un vrai parcours en mode test de Stripe (inscription, e-mail reçu, paiement, résiliation) : les appels réels à Stripe et à Resend ne sont pas exercés par les tests automatiques, seuls leurs adaptateurs le sont.
+
+Les tentatives de connexion sont limitées de deux façons : par compte visé (10 essais par quart d'heure, quelle que soit l'adresse du client) et par adresse de client. La seconde lit l'en-tête `x-forwarded-for` : l'app doit être derrière un hébergeur ou un proxy qui l'écrit lui-même, et s'il y en a plusieurs en cascade, déclarez leurs adresses dans `TRUSTED_PROXIES` — sans cela, tous les visiteurs partageraient le même compteur. Chaque adresse e-mail reçoit au plus 5 e-mails de compte par heure, d'où que viennent les demandes.
+
+Pendant un retard de paiement (`past_due`), l'accès Pro est maintenu : réglez dans Stripe l'annulation de l'abonnement après les relances échouées, sinon cet accès durerait sans paiement.
 
 `npm run db:migrate` utilise un outil de développement : lancez-le depuis l'étape de déploiement, avant d'installer en mode production.
 
-Limites connues du socle : l'inscription révèle si une adresse est déjà utilisée (inévitable tant que la vérification par e-mail n'existe pas) ; la politique de contenu autorise les scripts en ligne, exigés par le rendu statique de Next.js.
+Limites connues du socle : la politique de contenu autorise les scripts en ligne, exigés par le rendu statique de Next.js.
 
 ## Ce qui tient la qualité
 

@@ -34,13 +34,34 @@ export async function ready(page: Page) {
   await expect(page.locator("main[data-ready=true]")).toBeVisible();
 }
 
-export async function signUp(page: Page, name: string, email = newEmail()) {
+/** Lien contenu dans le dernier e-mail reçu par cette adresse dont l'objet correspond. */
+export async function mailLink(page: Page, to: string, subject: RegExp): Promise<string> {
+  let link: string | undefined;
+  await expect(async () => {
+    const response = await page.request.get(`/api/dev/outbox?to=${encodeURIComponent(to)}`);
+    const mails = (await response.json()) as { subject: string; text: string }[];
+    link = mails.findLast((m) => subject.test(m.subject))?.text.match(/https?:\/\/\S+/)?.[0];
+    expect(link, `e-mail « ${subject} » pour ${to}`).toBeTruthy();
+  }).toPass({ timeout: 5_000 });
+  return link!;
+}
+
+/** Remplit et envoie le formulaire d'inscription, sans confirmer l'adresse. */
+export async function register(page: Page, name: string, email = newEmail(), password = PASSWORD) {
   await page.goto("/inscription");
   await ready(page);
   await page.getByLabel("Nom").fill(name);
   await page.getByLabel("Adresse e-mail").fill(email);
-  await page.getByLabel("Mot de passe").fill(PASSWORD);
+  await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
+  return email;
+}
+
+/** Inscription complète : formulaire, puis ouverture du lien reçu par e-mail. */
+export async function signUp(page: Page, name: string, email = newEmail()) {
+  await register(page, name, email);
+  await expect(page.getByTestId("confirmation")).toContainText(email);
+  await page.goto(await mailLink(page, email, /Confirmez/));
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByTestId("nom")).toHaveText(name);
   return email;

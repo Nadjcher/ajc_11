@@ -17,9 +17,10 @@ export function authErrorMessage(error: { status?: number; code?: string } | nul
       return "Le mot de passe est trop long.";
     case "INVALID_EMAIL":
       return "L'adresse e-mail n'est pas valide.";
-    case "USER_ALREADY_EXISTS":
-    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-      return "Impossible de créer un compte avec cette adresse.";
+    case "EMAIL_NOT_VERIFIED":
+      return "Confirmez d'abord votre adresse : nous venons de vous renvoyer le lien par e-mail.";
+    case "INVALID_TOKEN":
+      return "Ce lien n'est plus valable. Demandez-en un nouveau.";
     default:
       return "Une erreur est survenue. Réessayez.";
   }

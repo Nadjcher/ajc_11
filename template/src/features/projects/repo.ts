@@ -1,6 +1,6 @@
 // Accès aux données des projets. Chaque fonction exige l'identifiant de l'utilisateur
 // et filtre dessus : il n'existe aucun moyen de lire ou de modifier le projet d'un autre.
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import type { ProjectInput } from "./input";
 import { projects } from "./table";
@@ -17,9 +17,20 @@ export function listProjects(db: Db, userId: string): Promise<Project[]> {
     .orderBy(desc(projects.position));
 }
 
-export async function createProject(db: Db, userId: string, input: ProjectInput): Promise<Project> {
-  const [row] = await db.insert(projects).values({ userId, name: input.name }).returning(columns);
-  return row;
+/**
+ * Crée un projet. Avec `limit`, renvoie "limite" si l'utilisateur en a déjà autant.
+ * Le compte et l'insertion sont sérialisés par utilisateur : deux requêtes simultanées ne dépassent pas la limite.
+ */
+export function createProject(db: Db, userId: string, input: ProjectInput, limit?: number): Promise<Project | "limite"> {
+  return db.transaction(async (tx) => {
+    if (limit !== undefined) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}))`);
+      const [{ total }] = await tx.select({ total: count() }).from(projects).where(eq(projects.userId, userId));
+      if (total >= limit) return "limite";
+    }
+    const [row] = await tx.insert(projects).values({ userId, name: input.name }).returning(columns);
+    return row;
+  });
 }
 
 /** Renvoie false si le projet n'existe pas ou appartient à quelqu'un d'autre. */
