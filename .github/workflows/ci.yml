@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  garde-fous:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests des hooks du harness
+        run: node --test .claude/hooks/*.test.mjs
+
+  projets:
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ steps.list.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        # Le gabarit et chaque app : tout dossier qui porte sa barrière qualité.
+        run: |
+          dirs=$(ls -d template apps/*/ 2>/dev/null | sed 's:/$::' | while read -r d; do [ -f "$d/scripts/gate.sh" ] && echo "$d"; done | jq -R . | jq -sc .)
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: projets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.projets.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Barrière qualité (base embarquée)
+        run: npm run gate
+      - name: Tests navigateur sur un vrai Postgres
+        if: ${{ hashFiles(format('{0}/drizzle.config.ts', matrix.dir)) != '' }}
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/e2e
+          E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/e2e
+        run: npm run db:migrate && npx playwright test

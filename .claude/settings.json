@@ -6,13 +6,33 @@
       "Bash(npm run e2e:*)",
       "Bash(npm run build)",
       "Bash(npm run lint)",
+      "Bash(npm run db:generate)",
       "Bash(npx tsc --noEmit)",
       "Bash(npx vitest run:*)",
       "Bash(npx playwright test:*)"
     ],
     "deny": [
-      "Edit(template/scripts/gate.sh)",
-      "Edit(apps/*/scripts/gate.sh)"
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.*.local)",
+      "Edit(**/scripts/gate.sh)",
+      "Edit(.github/workflows/**)",
+      "Edit(.claude/hooks/**)",
+      "Edit(.claude/settings.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|Read",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/garde.mjs\"" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/fin.mjs\"" }]
+      }
     ]
   }
 }

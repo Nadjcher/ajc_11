@@ -35,5 +35,13 @@ step "tests unitaires"   npx vitest run
 step "build"             npx next build
 step "tests e2e"         npx playwright test
 
-[ "$fail" -eq 0 ] && echo "GATE: VERT" || echo "GATE: ROUGE"
+if [ "$fail" -eq 0 ]; then
+  # Témoin lu par le hook de fin de tour : ce code, dans cet état exact, a passé la barrière.
+  racine=$(git rev-parse --show-toplevel 2>/dev/null)
+  [ -n "$racine" ] && [ -f "$racine/.claude/hooks/empreinte.mjs" ] && node "$racine/.claude/hooks/empreinte.mjs" . > .gate-ok
+  echo "GATE: VERT"
+else
+  rm -f .gate-ok
+  echo "GATE: ROUGE"
+fi
 exit "$fail"

@@ -15,6 +15,7 @@ Tu ne modifies aucun fichier de `apps/` ni de `template/`. Tes scripts jetables 
 4. Démarrer l'app (`npm run start -- -p 3200` en arrière-plan, l'arrêter à la fin) et rejouer toi-même, avec un script Playwright, chaque parcours de la spec, plus ces cas limites :
    - champs vides, valeurs trop longues, caractères spéciaux, double clic sur les boutons d'envoi ;
    - accès direct à une page protégée sans être connecté ;
+   - avec deux comptes : le second ne peut ni voir ni modifier les données du premier, y compris en rejouant une requête avec l'identifiant d'un objet du premier ;
    - largeur mobile 375 px : rien ne déborde, tout reste cliquable ;
    - erreurs dans la console du navigateur.
 5. Chercher dans le code : secrets en dur, `TODO`, `console.log`, données factices laissées en production.

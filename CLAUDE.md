@@ -1,14 +1,17 @@
 # Usine à SaaS
 
-Chaque SaaS vit dans `apps/<slug>/`, copié depuis `template/` (Next.js, TypeScript, Tailwind, Vitest, Playwright).
+Chaque SaaS vit dans `apps/<slug>/`, copié depuis `template/` (Next.js, TypeScript, Tailwind, Drizzle sur Postgres, Better Auth, Zod, Vitest, Playwright).
 On avance par étapes avec `/usine <étape> <slug>` : cadrage → spec → build → qa → lancement.
+
+## Garde-fous
+Les interdits ne reposent pas sur ce fichier : ils sont appliqués par `.claude/hooks/` avant chaque action, et un tour ne se termine pas tant que du code modifié n'a pas repassé la barrière. Si une action est refusée, ne pas chercher à la contourner : expliquer à l'humain ce qui était visé.
+Sont réservés à l'humain : valider un brief ou une spec, modifier la barrière, la CI, les hooks, les seuils de test, les secrets, le socle `template/`, déployer, migrer une base distante.
 
 ## Règles
 - Une étape par session. La mémoire, ce sont les fichiers `apps/<slug>/docs/*.md`, pas la conversation.
 - Lire uniquement les fichiers nécessaires à l'étape. Ne jamais relire tout le dépôt.
 - « Terminé » veut dire `npm run gate` vert dans `apps/<slug>/`, sortie à l'appui. Jamais « ça devrait marcher ».
-- Interdit pour passer au vert : sauter ou supprimer un test, affaiblir une assertion, modifier `scripts/gate.sh`.
-- Ne pas modifier `template/` pendant le travail sur une app.
+- Toute donnée d'un utilisateur passe par un `repo.ts` dont chaque fonction reçoit `userId` et filtre dessus, avec un test d'isolation. Toute page, action ou route privée commence par `requireUser()`.
 - Aucune dépendance ajoutée sans besoin écrit dans la spec.
-- Aucun secret dans le dépôt : variables dans `.env.local`, noms listés dans `.env.example`.
+- Toute variable de configuration est déclarée dans `src/env.ts` et `.env.example`.
 - En cas de doute sur le besoin, poser la question plutôt que deviner.

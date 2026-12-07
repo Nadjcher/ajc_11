@@ -26,6 +26,8 @@ Règles :
 - Chaque critère est vérifiable par un test navigateur : une action et un résultat visible. « L'interface est agréable » n'est pas un critère.
 - Chaque fonction du brief a au moins un critère pour le cas normal et un pour un cas d'erreur.
 - Rien qui ne soit dans le brief. Une bonne idée hors périmètre va dans une section « Plus tard ».
-- Comptes et base de données : Supabase. Paiement : Stripe Checkout. Seulement si le brief le demande.
+- Le socle fournit déjà comptes (e-mail et mot de passe), base Postgres et isolation par utilisateur : ne pas les respécifier, s'appuyer dessus.
+- Chaque donnée appartient à un utilisateur : prévoir un critère « un autre utilisateur ne la voit pas ».
+- Paiement (Stripe Checkout) et e-mails ne sont pas encore dans le socle : les signaler comme dépendance à construire s'ils sont requis.
 - Viser 8 à 15 critères. Au-delà, la première version est trop grosse : proposer de couper.
 - Terminer en demandant à l'humain de relire puis d'écrire `Statut : validé` en première ligne.
