@@ -6,7 +6,7 @@ Lire `apps/<slug>/docs/spec.md` (doit commencer par `Statut : validé`). En corr
 
 ## Démarrage (si `apps/<slug>/package.json` n'existe pas)
 ```
-rsync -a --exclude node_modules --exclude .next template/ apps/<slug>/
+mkdir -p apps/<slug> && git archive HEAD template | tar -x --strip-components=1 -C apps/<slug>
 cd apps/<slug> && npm pkg set name=<slug> && npm install && npm run gate
 ```
 Le gate doit être vert avant d'écrire la moindre fonction.
@@ -24,6 +24,11 @@ Le gate doit être vert avant d'écrire la moindre fonction.
 - Services tiers (Supabase, Stripe) : clés lues dans l'environnement, noms ajoutés à `.env.example`. Sans clé disponible, isoler l'appel derrière une fonction de `src/lib/` et le dire clairement dans le résumé : ne pas simuler un succès.
 - Pas de fonction, d'option ni de dépendance absente de la spec.
 - Après deux échecs sur la même erreur, s'arrêter, relire le message complet et la doc, puis changer d'approche. Après quatre, demander à l'humain.
+
+## Pièges déjà rencontrés
+- Après une navigation interne, Next.js peut garder la page précédente dans le DOM, masquée : dans les tests, cibler les éléments visibles (`locator("[data-testid=x]:visible")`).
+- Next.js ajoute son propre élément `role="alert"` : repérer les messages d'erreur par `data-testid`, pas par ce rôle seul.
+- Attendre la fin de l'hydratation avant d'agir dans un test (voir `main[data-ready=true]` dans `apps/devis-express`), et désactiver les boutons d'envoi tant qu'elle n'est pas finie.
 
 ## Fin
 Coller la sortie complète de `npm run gate`. Lister ce qui dépend d'une clé ou d'un service non branché. Étape suivante : `/usine qa <slug>`.
