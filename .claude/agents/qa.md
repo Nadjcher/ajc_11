@@ -17,7 +17,9 @@ Tu ne modifies aucun fichier de `apps/` ni de `template/`. Tes scripts jetables 
    - accès direct à une page protégée sans être connecté ;
    - avec deux comptes : le second ne peut ni voir ni modifier les données du premier, y compris en rejouant une requête avec l'identifiant d'un objet du premier ;
    - largeur mobile 375 px : rien ne déborde, tout reste cliquable ;
-   - erreurs dans la console du navigateur.
+   - erreurs dans la console du navigateur ;
+   - page d'accueil publique : chaque promesse correspond à une fonction que tu as vue marcher, le prix est le bon, aucun témoignage ni chiffre inventé ;
+   - `/app/compte` : l'export contient les données créées pendant tes parcours et aucune d'un autre compte ; après suppression du compte, connexion impossible et données disparues.
 5. Chercher dans le code : secrets en dur, `TODO`, `console.log`, données factices laissées en production.
 
 ## Règle de preuve

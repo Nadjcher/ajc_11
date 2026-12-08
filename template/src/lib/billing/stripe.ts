@@ -7,6 +7,7 @@ type Config = { secretKey: string; webhookSecret: string; priceId: string; appUr
 export type StripeClient = {
   checkout: { sessions: { create(params: Stripe.Checkout.SessionCreateParams): Promise<{ url: string | null }> } };
   billingPortal: { sessions: { create(params: Stripe.BillingPortal.SessionCreateParams): Promise<{ url: string }> } };
+  subscriptions: { cancel(id: string): Promise<unknown>; retrieve(id: string): Promise<{ status: string }> };
 };
 
 /** Vérification de signature seule : ne fait aucun appel réseau, la clé d'API n'est pas utilisée. */
@@ -37,6 +38,16 @@ export function stripeBilling(config: Config, client: StripeClient = new Stripe(
     async createPortal(customerId) {
       const session = await client.billingPortal.sessions.create({ customer: customerId, return_url: back });
       return session.url;
+    },
+    async cancelSubscription(subscriptionId) {
+      try {
+        await client.subscriptions.cancel(subscriptionId);
+      } catch (error) {
+        // Déjà supprimé ou déjà résilié chez Stripe : le but est atteint. Toute autre erreur remonte, et bloque la suppression du compte.
+        if ((error as { code?: string } | null)?.code === "resource_missing") return;
+        const current = await client.subscriptions.retrieve(subscriptionId).catch(() => null);
+        if (current?.status !== "canceled") throw error;
+      }
     },
     verifyWebhook: (rawBody, signature) => verifyStripeSignature(rawBody, signature, config.webhookSecret),
   };

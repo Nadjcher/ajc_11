@@ -13,9 +13,9 @@ Exécuter **une seule étape**, puis s'arrêter avec un résumé de cinq lignes 
 |---|---|---|---|
 | cadrage | une idée | skill `cadrage` | `apps/<slug>/docs/brief.md` |
 | spec | brief validé | skill `spec` | `apps/<slug>/docs/spec.md` |
-| build | spec validée | skill `build` | code + gate vert |
+| build | spec validée | skill `build` | code, page d'accueil, gate vert |
 | qa | gate vert | agent `qa` | `apps/<slug>/docs/qa.md` |
-| lancement | QA « LIVRABLE » | skill `lancement` | page d'accueil, textes, brouillons légaux |
+| lancement | QA « LIVRABLE » | skill `lancement` | textes de lancement, liste avant ouverture (aucun code) |
 
 Si le prérequis manque, ne pas l'inventer : le signaler et s'arrêter.
 

@@ -1,22 +1,21 @@
 ---
 name: lancement
-description: Étape 5 de l'usine. Prépare la mise sur le marché d'une app jugée livrable par le QA (page d'accueil, référencement, e-mails, annonces, brouillons légaux). À utiliser pour /usine lancement.
+description: Étape 5 de l'usine. Prépare la mise sur le marché d'une app jugée livrable par le QA (référencement, e-mails, annonces, liste de ce qu'il reste à faire avant d'ouvrir au public). À utiliser pour /usine lancement.
 ---
-Prérequis : `apps/<slug>/docs/qa.md` porte `Verdict : LIVRABLE`. Lire `brief.md`, pas le code.
+Prérequis : `apps/<slug>/docs/qa.md` porte `Verdict : LIVRABLE`. Lire `brief.md`, la page d'accueil de l'app et `src/legal/config.ts`.
+
+Cette étape n'écrit que des textes : **aucun code**. La page d'accueil et les pages légales existent déjà dans l'app et ont été vues par le QA ; s'il faut les changer, c'est un retour à l'étape build, suivi d'un QA.
 
 Produire dans `apps/<slug>/docs/lancement/` :
 
 | Fichier | Contenu |
 |---|---|
-| `page-accueil.md` | Titre, sous-titre, trois bénéfices, objections et réponses, appel à l'action. Tiré du brief, dans les mots du client. |
-| `seo.md` | Balises titre et description de chaque page publique, dix requêtes visées avec l'intention derrière chacune. |
-| `emails.md` | Bienvenue, relance d'essai à J+3, fin d'essai. Objet et corps. |
+| `seo.md` | Dix requêtes visées avec l'intention derrière chacune ; idées de pages ou d'articles à écrire plus tard. |
+| `emails.md` | Bienvenue, relance à J+3, et ceux que le modèle du produit justifie. Objet et corps. Préciser que l'app ne les envoie pas : ce sont des textes à brancher ou à envoyer à la main. |
 | `annonces.md` | Trois messages de lancement adaptés à trois canaux où se trouve le client du brief. |
-| `legal.md` | Brouillons de mentions légales, CGU/CGV et politique de confidentialité, avec en tête : « Brouillon à faire relire par un juriste avant publication. » Chaque champ inconnu (raison sociale, SIRET, hébergeur) reste marqué `[À COMPLÉTER]`. |
-
-Puis intégrer la page d'accueil et les balises dans l'app avec le skill `build` (le gate doit rester vert).
+| `avant-ouverture.md` | Ce que l'humain doit faire avant d'ouvrir au public : champs `[À COMPLÉTER]` de `src/legal/config.ts`, relecture des pages légales par un juriste (avec les points propres à ce produit à lui signaler), parcours réel Stripe et e-mail, et tout ce que `qa.md` liste comme non vérifié. |
 
 Règles :
-- Aucune promesse que le produit ne tient pas : chaque bénéfice renvoie à une fonction livrée.
+- Aucune promesse que le produit ne tient pas : chaque bénéfice renvoie à une fonction livrée. Reprendre les limites du produit telles que la page d'accueil les dit.
 - Aucun témoignage, chiffre client ou logo inventé.
 - Rien n'est publié ni envoyé : tout reste en fichiers, l'humain décide.

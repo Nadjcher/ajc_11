@@ -14,6 +14,8 @@ export function fakeBilling(appUrl: string): Billing {
     simulated: true,
     createCheckout: async () => `${appUrl}/dev/paiement?mode=paiement`,
     createPortal: async () => `${appUrl}/dev/paiement?mode=portail`,
+    // Rien à résilier ailleurs : l'abonnement simulé n'existe que dans la base de l'app.
+    cancelSubscription: async () => {},
     verifyWebhook: (rawBody, signature) => verifyStripeSignature(rawBody, signature, SECRET),
   };
 }

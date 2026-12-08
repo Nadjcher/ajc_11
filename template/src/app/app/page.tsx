@@ -33,6 +33,7 @@ async function Dashboard() {
         </h1>
         <nav className="flex items-center gap-3">
           <Link href="/app/abonnement" className={ui.link}>Abonnement</Link>
+          <Link href="/app/compte" className={ui.link}>Mon compte</Link>
           <SignOutButton />
         </nav>
       </header>

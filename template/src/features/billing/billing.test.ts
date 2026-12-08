@@ -169,6 +169,12 @@ describe("application des changements", () => {
     expect(await applySubscriptionChange(db, change({ userId: "fantôme" }))).toBe("utilisateur inconnu");
     expect(await getSubscription(db, "fantôme")).toBeNull();
   });
+
+  test("un événement pour un utilisateur inconnu n'est pas marqué comme traité : il peut être rejoué", async () => {
+    const event = change({ userId: "fantôme", eventId: "evt_orphelin" });
+    expect(await applySubscriptionChange(db, event)).toBe("utilisateur inconnu");
+    expect(await applySubscriptionChange(db, event)).toBe("utilisateur inconnu");
+  });
 });
 
 describe("signature des notifications", () => {
@@ -205,6 +211,7 @@ describe("adaptateur Stripe", () => {
     return {
       checkout: { sessions: { create: vi.fn(async () => ({ url: "https://checkout.stripe.com/c/abc" as string | null })) } },
       billingPortal: { sessions: { create: vi.fn(async () => ({ url: "https://billing.stripe.com/p/abc" })) } },
+      subscriptions: { cancel: vi.fn(async (): Promise<unknown> => ({})), retrieve: vi.fn(async () => ({ status: "active" })) },
     } satisfies StripeClient;
   }
 
@@ -241,5 +248,26 @@ describe("adaptateur Stripe", () => {
     const stripe = client();
     expect(await stripeBilling(config, stripe).createPortal("cus_1")).toBe("https://billing.stripe.com/p/abc");
     expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith({ customer: "cus_1", return_url: "https://exemple.fr/app/abonnement" });
+  });
+
+  test("la résiliation appelle Stripe ; un abonnement déjà disparu n'est pas une erreur, une panne en est une", async () => {
+    const stripe = client();
+    await stripeBilling(config, stripe).cancelSubscription("sub_1");
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
+
+    stripe.subscriptions.cancel.mockRejectedValueOnce(Object.assign(new Error("No such subscription"), { code: "resource_missing" }));
+    await expect(stripeBilling(config, stripe).cancelSubscription("sub_1")).resolves.toBeUndefined();
+
+    // Refus de Stripe parce que l'abonnement est déjà résilié : le but est atteint.
+    stripe.subscriptions.cancel.mockRejectedValueOnce(new Error("déjà résilié"));
+    stripe.subscriptions.retrieve.mockResolvedValueOnce({ status: "canceled" });
+    await expect(stripeBilling(config, stripe).cancelSubscription("sub_1")).resolves.toBeUndefined();
+
+    // Panne : l'abonnement est toujours actif, ou on ne sait pas — l'erreur remonte.
+    stripe.subscriptions.cancel.mockRejectedValueOnce(new Error("Stripe est injoignable"));
+    await expect(stripeBilling(config, stripe).cancelSubscription("sub_1")).rejects.toThrow("injoignable");
+    stripe.subscriptions.cancel.mockRejectedValueOnce(new Error("Stripe est injoignable"));
+    stripe.subscriptions.retrieve.mockRejectedValueOnce(new Error("toujours injoignable"));
+    await expect(stripeBilling(config, stripe).cancelSubscription("sub_1")).rejects.toThrow("Stripe est injoignable");
   });
 });

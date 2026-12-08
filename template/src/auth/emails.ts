@@ -1,6 +1,5 @@
+import { APP_NAME as APP } from "@/legal/config";
 import type { Mail } from "@/lib/mail";
-
-const APP = "Mon SaaS";
 
 export function verificationEmail(to: string, url: string): Mail {
   return {

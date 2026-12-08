@@ -1,6 +1,6 @@
 import { getDb } from "@/db";
 import { parseSubscriptionEvent } from "@/features/billing/events";
-import { applySubscriptionChange } from "@/features/billing/repo";
+import { applySubscriptionChange, FINAL_STATUSES } from "@/features/billing/repo";
 import { env } from "@/env";
 import { getBilling } from "@/lib/billing";
 import { logger } from "@/lib/logger";
@@ -29,6 +29,12 @@ export async function POST(request: Request) {
     const expectedPrice = env().STRIPE_PRICE_ID;
     if (expectedPrice && change.priceId !== expectedPrice) return Response.json({ received: true, result: "autre tarif" });
     const result = await applySubscriptionChange(await getDb(), change);
+    // Paiement abouti pour un compte supprimé entre-temps : personne ne pourrait plus résilier cet abonnement.
+    // On le résilie ici ; en cas d'échec, l'erreur fait rejouer la notification par le fournisseur.
+    if (result === "utilisateur inconnu" && !FINAL_STATUSES.includes(change.status)) {
+      await billing.cancelSubscription(change.subscriptionId);
+      logger.warn("billing.orphelin-résilié", { eventId: change.eventId });
+    }
     logger.info("billing.événement", { eventId: change.eventId, status: change.status, result });
     return Response.json({ received: true, result });
   } catch (error) {

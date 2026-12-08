@@ -8,6 +8,13 @@
       "when": 1796677646229,
       "tag": "0000_nifty_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796720085590,
+      "tag": "0001_spicy_mad_thinker",
+      "breakpoints": true
     }
   ]
 }
