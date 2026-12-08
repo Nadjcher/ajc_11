@@ -54,7 +54,7 @@ export function InvoiceForm({ action, submitLabel, today, id, initial, cancelHre
         </div>
         <div className="grid gap-1 sm:col-span-2">
           <label className={ui.label}>
-            Montant (€)
+            Montant à payer (TTC, ou net si vous êtes en franchise de TVA), en €
             <input name="amount" {...invalid("amount")} className={ui.field} inputMode="decimal" placeholder="1200,00" autoComplete="off" defaultValue={values.amount ?? ""} />
           </label>
           {message("amount")}

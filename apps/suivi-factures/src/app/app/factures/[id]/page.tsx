@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/auth/session";
 import { ui } from "@/components/ui";
 import { getDb } from "@/db";
+import { FreshOnShow } from "@/components/FreshOnShow";
 import { updateInvoiceAction } from "@/features/invoices/actions";
 import { amountField } from "@/features/invoices/format";
 import { InvoiceForm } from "@/features/invoices/InvoiceForm";
@@ -36,6 +37,8 @@ async function Editor({ params }: Pick<PageProps<"/app/factures/[id]">, "params"
   if (!invoice) notFound();
 
   return (
+    // Une saisie abandonnée ne revient pas à la visite suivante.
+    <FreshOnShow>
     <InvoiceForm
       // Une facture modifiée ailleurs repart d'un formulaire neuf, pas de la saisie d'une visite précédente.
       key={JSON.stringify(invoice)}
@@ -53,5 +56,6 @@ async function Editor({ params }: Pick<PageProps<"/app/factures/[id]">, "params"
         paidOn: invoice.paidOn ?? "",
       }}
     />
+    </FreshOnShow>
   );
 }

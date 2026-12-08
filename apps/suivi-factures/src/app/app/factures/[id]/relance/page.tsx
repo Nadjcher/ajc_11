@@ -8,7 +8,7 @@ import { ui } from "@/components/ui";
 import { getDb } from "@/db";
 import { formatAmount } from "@/features/invoices/format";
 import { Reminder } from "@/features/invoices/Reminder";
-import { reminderText } from "@/features/invoices/reminder";
+import { reminder, SHORT_DELAY_DAYS } from "@/features/invoices/reminder";
 import { getInvoice } from "@/features/invoices/repo";
 import { daysLate, daysText, statusOf, today } from "@/features/invoices/status";
 
@@ -48,12 +48,13 @@ async function Content({ params }: Pick<PageProps<"/app/factures/[id]/relance">,
         <span className="whitespace-nowrap text-alert">{daysText(daysLate(invoice.dueOn, day))} de retard</span>
       </p>
       <Reminder
-        texts={{
-          courtois: reminderText("courtois", invoice, user.name, day),
-          ferme: reminderText("ferme", invoice, user.name, day),
+        messages={{
+          courtois: reminder("courtois", invoice, user.name, day),
+          ferme: reminder("ferme", invoice, user.name, day),
         }}
+        shortDelay={daysLate(invoice.dueOn, day) < SHORT_DELAY_DAYS}
       />
-      <p className="text-sm text-dim">L&apos;app n&apos;envoie rien : collez ce texte dans votre propre messagerie.</p>
+      <p className="text-sm text-dim">L&apos;app n&apos;envoie rien : collez l&apos;objet et le message dans votre propre messagerie.</p>
     </>
   );
 }

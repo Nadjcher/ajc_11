@@ -22,7 +22,9 @@ test("CA-15 : la page d'accueil donne le nom, la promesse, les trois fonctions, 
   await expect(limites).toContainText("Il n'émet pas de factures");
   await expect(limites).toContainText("Il n'envoie pas la relance");
   await expect(limites).toContainText("Il ne se connecte pas à votre banque");
-  await expect(limites).toContainText("pas une mise en demeure ni un acte juridique");
+  await expect(limites).toContainText("Ce n'est pas une mise en demeure formelle et il ne remplace pas un conseil juridique.");
+  await expect(page.getByRole("main")).toContainText("Aucun autre utilisateur. Rien n'est public ni partagé");
+  await expect(page.getByRole("main")).not.toContainText("Vous seul.");
 
   // Le prix affiché est celui que l'app applique et celui des conditions générales.
   expect(FREE_INVOICE_LIMIT).toBe(10);

@@ -3,7 +3,7 @@ import { createLocalDb, type Db } from "@/db";
 import { user } from "@/db/schema";
 import { amountField, formatAmount, formatDay, formatLongDay } from "./format";
 import { invoiceInput, paymentInput, type InvoiceInput } from "./input";
-import { reminderText } from "./reminder";
+import { reminder } from "./reminder";
 import { createInvoice, deleteInvoice, getInvoice, getTotals, listInvoices, markPaid, updateInvoice, type Invoice } from "./repo";
 import { addDays, daysLate, daysText, statusOf, today } from "./status";
 
@@ -74,51 +74,55 @@ describe("affichage", () => {
 });
 
 describe("texte de relance", () => {
-  const source = { client: "Atelier Nord", number: "F-2026-014", amount: "1200.00", dueOn: "2026-11-26" };
+  // Montants et dates portent des espaces insécables : on compare à espaces ordinaires.
+  const plain = (m: { subject: string; body: string }) => ({ subject: m.subject.replace(/[\u00a0\u202f]/g, " "), body: m.body.replace(/[\u00a0\u202f]/g, " ") });
+  const source = { number: "F-2026-014", amount: "1200.00", dueOn: "2026-11-26" };
 
-  test("rappel courtois : le modèle de la spec, au mot près", () => {
-    expect(reminderText("courtois", source, "Camille Roux", DAY)).toBe(
-      [
-        "Objet : Facture F-2026-014 — petit rappel",
-        "",
+  test("rappel courtois : le modèle de la spec, au mot près, objet et message séparés", () => {
+    expect(plain(reminder("courtois", source, "Camille Roux", DAY))).toEqual({
+      subject: "Facture F-2026-014 — Camille Roux — rappel d'échéance",
+      body: [
         "Bonjour,",
         "",
-        "Sauf erreur de ma part, la facture F-2026-014 adressée à Atelier Nord, d'un montant de 1 200,00 €, arrivée à échéance le 26 novembre 2026, n'a pas encore été réglée. Il s'agit peut-être d'un simple oubli ou d'un règlement en cours de traitement.",
+        "Sauf erreur de ma part, je n'ai pas encore reçu le règlement de la facture F-2026-014, d'un montant de 1 200,00 €, arrivée à échéance le 26 novembre 2026. Vous la trouverez en pièce jointe.",
         "",
-        "Pourriez-vous me dire où en est son paiement ? Si le virement est déjà parti, ne tenez pas compte de ce message.",
+        "Il s'agit sans doute d'un simple oubli : pourriez-vous m'indiquer la date à laquelle le paiement est prévu ?",
         "",
-        "Je vous remercie par avance.",
+        "Si votre règlement a été émis entre-temps, merci de ne pas tenir compte de ce message.",
         "",
         "Bien cordialement,",
         "Camille Roux",
       ].join("\n"),
-    );
+    });
   });
-  test("relance ferme : le modèle de la spec, au mot près", () => {
-    expect(reminderText("ferme", source, "Camille Roux", DAY)).toBe(
-      [
-        "Objet : Facture F-2026-014 — en retard de 12 jours",
-        "",
+  test("relance ferme : le modèle de la spec, au mot près, objet et message séparés", () => {
+    expect(plain(reminder("ferme", source, "Camille Roux", DAY))).toEqual({
+      subject: "Facture F-2026-014 — Camille Roux — impayée, échue le 26 novembre 2026",
+      body: [
         "Bonjour,",
         "",
-        "La facture F-2026-014 adressée à Atelier Nord, d'un montant de 1 200,00 €, était payable le 26 novembre 2026. Elle est aujourd'hui en retard de 12 jours et reste impayée.",
+        "La facture F-2026-014, d'un montant de 1 200,00 €, était payable le 26 novembre 2026. À ce jour, elle reste impayée, avec 12 jours de retard. Vous la trouverez de nouveau en pièce jointe.",
         "",
-        "Je vous demande de procéder à son règlement par virement dès réception de ce message ou, à défaut, de m'indiquer par retour la date précise à laquelle il sera effectué.",
+        "Je vous remercie de procéder à son règlement sous huit jours. Si un élément bloque le paiement (facture non reçue, référence manquante, désaccord sur la prestation), merci de me l'indiquer par retour afin que nous le réglions sans attendre.",
         "",
         "Cordialement,",
         "Camille Roux",
       ].join("\n"),
-    );
+    });
   });
-  test("un seul jour de retard s'écrit au singulier, dans l'objet et dans le corps", () => {
-    const text = reminderText("ferme", { ...source, dueOn: "2026-12-07" }, "Camille Roux", DAY);
-    expect(text.match(/en retard de 1 jour(?!s)/g)).toHaveLength(2);
+  test("un seul jour de retard s'écrit au singulier ; l'objet ne compte pas les jours", () => {
+    const message = reminder("ferme", { ...source, dueOn: "2026-12-07" }, "Camille Roux", DAY);
+    expect(message.body).toContain("avec 1 jour de retard.");
+    expect(message.subject).not.toMatch(/jour/);
   });
-  test("mêmes données, même texte ; aucun des deux tons ne parle de pénalités ni de mise en demeure", () => {
+  test("mêmes données, même texte ; ni pénalités, ni mise en demeure, ni « aujourd'hui », ni objet dans le corps", () => {
     for (const tone of ["courtois", "ferme"] as const) {
-      const text = reminderText(tone, source, "Camille Roux", DAY);
-      expect(reminderText(tone, source, "Camille Roux", DAY)).toBe(text);
-      expect(text).not.toMatch(/pénalité|indemnité|mise en demeure|intérêts/i);
+      const message = reminder(tone, source, "Camille Roux", DAY);
+      expect(reminder(tone, source, "Camille Roux", DAY)).toEqual(message);
+      const text = `${message.subject}\n${message.body}`.replace(/\u00a0|\u202f/g, " ");
+      expect(text).not.toMatch(/pénalité|indemnité|mise en demeure|intérêts|aujourd'hui|par virement/i);
+      expect(message.body).not.toMatch(/^Objet/);
+      expect(message.body.startsWith("Bonjour,")).toBe(true);
     }
   });
 });
@@ -155,20 +159,21 @@ describe("validation de la saisie", () => {
     expect(firstError(form({ issuedOn: addDays(day, 1), dueOn: addDays(day, 30) }))).toEqual({ field: "issuedOn", message: "La date d'émission ne peut pas être dans le futur." });
     expect(firstError(form({ issuedOn: day, dueOn: day }))).toBeNull();
     expect(firstError(form({ issuedOn: "2026-11-01", dueOn: "2026-10-31" }))).toEqual({ field: "dueOn", message: "La date d'échéance ne peut pas précéder la date d'émission." });
-    expect(firstError(form({ paidOn: "2026-10-31" }))).toEqual({ field: "paidOn", message: "La date de paiement ne peut pas précéder la date d'émission." });
+    // Payée à la commande, facturée après : une date de paiement antérieure à l'émission est acceptée.
+    expect(firstError(form({ paidOn: "2026-10-31" }))).toBeNull();
     expect(firstError(form({ paidOn: addDays(day, 1) }))).toEqual({ field: "paidOn", message: "La date de paiement ne peut pas être dans le futur." });
     expect(firstError(form({ paidOn: "pas une date" }))?.field).toBe("paidOn");
   });
-  test("date de paiement seule : mêmes règles, contre la date d'émission enregistrée", () => {
+  test("date de paiement seule : obligatoire, pas dans le futur, libre par rapport à l'émission", () => {
     const day = today();
     const check = (paidOn: string) => {
-      const result = paymentInput("2026-11-01").safeParse({ paidOn });
+      const result = paymentInput.safeParse({ paidOn });
       return result.success ? null : result.error.issues[0].message;
     };
     expect(check("2026-11-01")).toBeNull();
     expect(check(day)).toBeNull();
     expect(check("")).toBe("La date de paiement est obligatoire.");
-    expect(check("2026-10-31")).toBe("La date de paiement ne peut pas précéder la date d'émission.");
+    expect(check("2026-10-31")).toBeNull();
     expect(check(addDays(day, 1))).toBe("La date de paiement ne peut pas être dans le futur.");
   });
 });
@@ -258,6 +263,7 @@ describe("factures", () => {
     const u = await newUser();
     await expect(add(u, invoice({ amount: "0" }))).rejects.toThrow();
     await expect(add(u, invoice({ dueOn: "2026-10-01" }))).rejects.toThrow();
-    await expect(add(u, invoice({ paidOn: "2026-10-01" }))).rejects.toThrow();
+    // Paiement antérieur à l'émission : accepté jusque dans la base.
+    expect(await add(u, invoice({ number: "acquittee", paidOn: "2026-10-01" }))).toMatchObject({ paidOn: "2026-10-01" });
   });
 });

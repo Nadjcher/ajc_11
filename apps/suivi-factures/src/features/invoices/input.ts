@@ -26,12 +26,12 @@ function day(label: string) {
     .refine((value) => value <= "2100-12-31", `${label} est trop lointaine.`);
 }
 
-/** Date de paiement : cohérente avec la date d'émission, et pas dans le futur. */
-function checkPaidOn(paidOn: string | null, issuedOn: string, ctx: z.RefinementCtx) {
-  if (!paidOn) return;
-  if (isDay(issuedOn) && paidOn < issuedOn) {
-    ctx.addIssue({ code: "custom", path: ["paidOn"], message: "La date de paiement ne peut pas précéder la date d'émission." });
-  } else if (paidOn > today()) {
+/**
+ * Date de paiement : pas dans le futur. Elle peut précéder la date d'émission :
+ * un paiement à la commande est suivi d'une facture émise après coup.
+ */
+function checkPaidOn(paidOn: string | null, ctx: z.RefinementCtx) {
+  if (paidOn && paidOn > today()) {
     ctx.addIssue({ code: "custom", path: ["paidOn"], message: "La date de paiement ne peut pas être dans le futur." });
   }
 }
@@ -53,15 +53,11 @@ export const invoiceInput = z
     if (value.dueOn < value.issuedOn) {
       ctx.addIssue({ code: "custom", path: ["dueOn"], message: "La date d'échéance ne peut pas précéder la date d'émission." });
     }
-    checkPaidOn(value.paidOn, value.issuedOn, ctx);
+    checkPaidOn(value.paidOn, ctx);
   });
 
 export type InvoiceInput = z.infer<typeof invoiceInput>;
 export type InvoiceField = keyof InvoiceInput;
 
-/** La date de paiement seule, pour marquer une facture encaissée. `issuedOn` vient de la facture enregistrée. */
-export function paymentInput(issuedOn: string) {
-  return z
-    .object({ paidOn: day("La date de paiement") })
-    .superRefine((value, ctx) => checkPaidOn(value.paidOn, issuedOn, ctx));
-}
+/** La date de paiement seule, pour marquer une facture encaissée. */
+export const paymentInput = z.object({ paidOn: day("La date de paiement") }).superRefine((value, ctx) => checkPaidOn(value.paidOn, ctx));

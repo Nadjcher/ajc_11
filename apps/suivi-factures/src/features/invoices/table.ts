@@ -25,6 +25,5 @@ export const invoices = pgTable(
     // La base refuse ce que la validation aurait dû arrêter.
     check("invoices_amount_check", sql`${t.amount} > 0`),
     check("invoices_due_check", sql`${t.dueOn} >= ${t.issuedOn}`),
-    check("invoices_paid_check", sql`${t.paidOn} is null or ${t.paidOn} >= ${t.issuedOn}`),
   ],
 );

@@ -1,5 +1,5 @@
 import { formatLongDay } from "../src/features/invoices/format";
-import { reminderText } from "../src/features/invoices/reminder";
+import { reminder } from "../src/features/invoices/reminder";
 import { addInvoice, champ, day, encaisser, erreur, expect, facture, factures, fillInvoice, formReady, late, newClient, plain, signUp, spaced, test, total } from "./helpers";
 
 type Page = import("@playwright/test").Page;
@@ -7,6 +7,7 @@ const VIDE = "Aucune facture pour l'instant";
 const statut = (page: Page, number: string) => facture(page, number).getByTestId("statut");
 const retard = (page: Page, number: string) => facture(page, number).getByTestId("retard");
 const texte = (page: Page) => page.locator("[data-testid=texte]:visible");
+const objet = (page: Page) => page.locator("[data-testid=objet]:visible");
 const relance = (page: Page) => page.locator("[data-testid=relance][data-ready=true]:visible");
 const relanceReady = (page: Page) => expect(relance(page)).toBeVisible();
 const ton = (page: Page, name: string) => relance(page).getByRole("radio", { name });
@@ -98,24 +99,23 @@ test("CA-4 : une saisie invalide affiche l'erreur, marque le champ, n'ajoute rie
   await expect(erreur(page, "issuedOn")).toHaveCount(0);
 });
 
-test("CA-5 : marquer une facture en retard encaissée la sort du total en retard ; une date de paiement incohérente est refusée", async ({ page }) => {
+test("CA-5 : marquer une facture en retard encaissée la sort du total en retard ; une date de paiement future est refusée, une date antérieure à l'émission acceptée", async ({ page }) => {
   await signUp(page, "Émile");
   await addInvoice(page, late(12, { number: "F-5", amount: "450,50" }));
   await expect(total(page, "retard")).toHaveText(spaced("450,50 €"));
 
-  // Antérieure à la date d'émission
-  await encaisser(page, "F-5", day(-43));
-  await expect(page.locator("[data-testid=erreur-paiement]:visible")).toHaveText("La date de paiement ne peut pas précéder la date d'émission.");
-  await expect(facture(page, "F-5").getByLabel("Date de paiement")).toHaveAttribute("aria-invalid", "true");
-  await expect(statut(page, "F-5")).toHaveText("En retard");
-
   // Dans le futur
-  await facture(page, "F-5").getByLabel("Date de paiement").fill(day(1));
-  await facture(page, "F-5").getByRole("button", { name: "Confirmer l'encaissement" }).click();
+  await encaisser(page, "F-5", day(1));
   await expect(page.locator("[data-testid=erreur-paiement]:visible")).toHaveText("La date de paiement ne peut pas être dans le futur.");
+  await expect(facture(page, "F-5").getByLabel("Date de paiement")).toHaveAttribute("aria-invalid", "true");
   await page.reload();
   await expect(statut(page, "F-5")).toHaveText("En retard");
   await expect(total(page, "retard")).toHaveText(spaced("450,50 €"));
+
+  // Payée avant d'être facturée (paiement à la commande) : acceptée.
+  await addInvoice(page, { number: "ACQUIT-1", amount: "80", issued: day(-5), due: day(25) });
+  await encaisser(page, "ACQUIT-1", day(-20));
+  await expect(statut(page, "ACQUIT-1")).toHaveText("Encaissée");
 
   // Aujourd'hui, la date proposée par défaut
   await encaisser(page, "F-5");
@@ -263,31 +263,35 @@ test("CA-9 : le rappel courtois est le modèle de la spec, rempli avec la factur
   await expect(rappel).toContainText("Atelier Nord");
   await expect(rappel).toContainText("F-2026-014");
   await expect(rappel).toContainText("12 jours de retard");
-  await expect(page.getByText("Ce texte est un modèle de courrier, pas un acte juridique.")).toBeVisible();
+  await expect(page.getByText("Ce texte est un modèle de courrier. Ce n'est pas une mise en demeure formelle et il ne remplace pas un conseil juridique.")).toBeVisible();
+  await expect(page.locator("[data-testid=piece-jointe]:visible")).toHaveText("Pensez à joindre la facture.");
+  // 12 jours de retard : pas de conseil sur le ton.
+  await expect(page.getByTestId("conseil-ton")).toHaveCount(0);
 
+  await expect(objet(page)).toHaveValue("Facture F-2026-014 — Camille Roux — rappel d'échéance");
   const attendu = [
-    "Objet : Facture F-2026-014 — petit rappel",
-    "",
     "Bonjour,",
     "",
-    `Sauf erreur de ma part, la facture F-2026-014 adressée à Atelier Nord, d'un montant de 1 200,00 €, arrivée à échéance le ${formatLongDay(day(-12))}, n'a pas encore été réglée. Il s'agit peut-être d'un simple oubli ou d'un règlement en cours de traitement.`,
+    `Sauf erreur de ma part, je n'ai pas encore reçu le règlement de la facture F-2026-014, d'un montant de 1 200,00 €, arrivée à échéance le ${formatLongDay(day(-12))}. Vous la trouverez en pièce jointe.`,
     "",
-    "Pourriez-vous me dire où en est son paiement ? Si le virement est déjà parti, ne tenez pas compte de ce message.",
+    "Il s'agit sans doute d'un simple oubli : pourriez-vous m'indiquer la date à laquelle le paiement est prévu ?",
     "",
-    "Je vous remercie par avance.",
+    "Si votre règlement a été émis entre-temps, merci de ne pas tenir compte de ce message.",
     "",
     "Bien cordialement,",
     "Camille Roux",
   ].join("\n");
   const affiche = await texte(page).inputValue();
   expect(plain(affiche)).toBe(attendu);
+  // Le nom donné au client reste un libellé interne : il n'est pas dans le message.
+  expect(affiche).not.toContain("Atelier Nord");
 
   await page.reload();
   await relanceReady(page);
   expect(await texte(page).inputValue()).toBe(affiche);
 });
 
-test("CA-10 : la relance ferme annonce le retard en jours, au singulier pour un jour, et « Copier » copie le texte", async ({ page, context }) => {
+test("CA-10 : la relance ferme donne un délai et le retard en jours ; l'objet et le message se copient séparément", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signUp(page, "Camille Roux");
   await addInvoice(page, late(12, { client: "Atelier Nord", number: "F-2026-014", amount: "1200" }));
@@ -296,38 +300,45 @@ test("CA-10 : la relance ferme annonce le retard en jours, au singulier pour un 
   await page.getByRole("link", { name: "Relancer la facture F-2026-014" }).click();
   await relanceReady(page);
   await ton(page, "Relance ferme").check();
+  const sujet = `Facture F-2026-014 — Camille Roux — impayée, échue le ${formatLongDay(day(-12))}`;
   const attendu = [
-    "Objet : Facture F-2026-014 — en retard de 12 jours",
-    "",
     "Bonjour,",
     "",
-    `La facture F-2026-014 adressée à Atelier Nord, d'un montant de 1 200,00 €, était payable le ${formatLongDay(day(-12))}. Elle est aujourd'hui en retard de 12 jours et reste impayée.`,
+    `La facture F-2026-014, d'un montant de 1 200,00 €, était payable le ${formatLongDay(day(-12))}. À ce jour, elle reste impayée, avec 12 jours de retard. Vous la trouverez de nouveau en pièce jointe.`,
     "",
-    "Je vous demande de procéder à son règlement par virement dès réception de ce message ou, à défaut, de m'indiquer par retour la date précise à laquelle il sera effectué.",
+    "Je vous remercie de procéder à son règlement sous huit jours. Si un élément bloque le paiement (facture non reçue, référence manquante, désaccord sur la prestation), merci de me l'indiquer par retour afin que nous le réglions sans attendre.",
     "",
     "Cordialement,",
     "Camille Roux",
   ].join("\n");
   await expect.poll(async () => plain(await texte(page).inputValue())).toBe(attendu);
+  await expect.poll(async () => plain(await objet(page).inputValue())).toBe(sujet);
 
-  await page.getByRole("button", { name: "Copier" }).click();
+  // Deux boutons : l'objet ne finit pas dans le corps du message.
+  await page.getByRole("button", { name: "Copier le message" }).click();
   await expect(page.getByRole("button", { name: "Copié" })).toBeVisible();
   expect(plain(await page.evaluate(() => navigator.clipboard.readText()))).toBe(attendu);
+  await page.getByRole("button", { name: "Copier l'objet" }).click();
+  await expect(page.getByText("L'objet est dans votre presse-papiers.")).toBeVisible();
+  expect(plain(await page.evaluate(() => navigator.clipboard.readText()))).toBe(sujet);
   // Revenir au ton courtois change le texte aussitôt.
   await ton(page, "Rappel courtois").check();
-  await expect.poll(async () => texte(page).inputValue()).toContain("petit rappel");
+  await expect.poll(async () => objet(page).inputValue()).toContain("rappel d'échéance");
+  await expect.poll(async () => texte(page).inputValue()).toContain("simple oubli");
 
-  // Un seul jour de retard : singulier, dans l'objet et dans le corps.
+  // Un seul jour de retard : singulier, et le conseil sur le ton s'affiche.
   await page.getByRole("link", { name: "Retour à mes factures" }).click();
   await expect(page).toHaveURL(/\/app$/);
   await page.getByRole("link", { name: "Relancer la facture HIER-1" }).click();
   await expect(page.locator("[data-testid=rappel]:visible")).toContainText("HIER-1");
   await relanceReady(page);
+  await expect(page.locator("[data-testid=conseil-ton]:visible")).toHaveText("Moins de 8 jours de retard : le rappel courtois suffit en général.");
   await ton(page, "Relance ferme").check();
-  await expect.poll(async () => texte(page).inputValue()).toContain("Objet : Facture HIER-1 — en retard de 1 jour\n");
-  expect(await texte(page).inputValue()).toContain("en retard de 1 jour et reste impayée");
+  await expect.poll(async () => plain(await texte(page).inputValue())).toContain("avec 1 jour de retard.");
   // Le texte affiché est celui que compose le serveur, rien d'autre.
-  expect(await texte(page).inputValue()).toBe(reminderText("ferme", { client: "Studio Sud", number: "HIER-1", amount: "90.00", dueOn: day(-1) }, "Camille Roux", day()));
+  const serveur = reminder("ferme", { number: "HIER-1", amount: "90.00", dueOn: day(-1) }, "Camille Roux", day());
+  expect(await texte(page).inputValue()).toBe(serveur.body);
+  expect(await objet(page).inputValue()).toBe(serveur.subject);
 });
 
 test("CA-11 : une facture qui n'est pas en retard ne propose pas de relance, même à son adresse directe", async ({ page }) => {
@@ -344,7 +355,7 @@ test("CA-11 : une facture qui n'est pas en retard ne propose pas de relance, mê
     await page.goto(`/app/factures/${id}/relance`);
     await expect(page.locator("[data-testid=pas-en-retard]:visible")).toHaveText("Cette facture n'est pas en retard : rien à relancer.");
     await expect(texte(page)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Copier" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Copier/ })).toHaveCount(0);
   }
 });
 
@@ -430,7 +441,8 @@ test("le client et le numéro sont affichés comme du texte, jamais interprété
   await expect(factures(page).first()).toContainText(`<img src=x onerror="document.title='pirate'">`);
   await page.getByRole("link", { name: /Relancer/ }).click();
   await relanceReady(page);
-  expect(await texte(page).inputValue()).toContain("Facture <b>N°1</b>");
+  expect(await texte(page).inputValue()).toContain("facture <b>N°1</b>");
+  expect(await objet(page).inputValue()).toContain("Facture <b>N°1</b>");
   await expect(page).not.toHaveTitle("pirate");
 });
 
@@ -445,4 +457,38 @@ test("la liste, le formulaire et la relance tiennent sur un écran de 375 px", a
   await page.getByRole("link", { name: /Relancer/ }).click();
   await relanceReady(page);
   expect(await deborde()).toBe(false);
+});
+
+test("une saisie abandonnée dans le formulaire de modification ne revient pas à la réouverture", async ({ page }) => {
+  await signUp(page, "Yann");
+  await addInvoice(page, { number: "F-ABANDON", amount: "200", issued: day(-10), due: day(20) });
+  const ouvrir = async () => {
+    await page.getByRole("link", { name: "Modifier la facture F-ABANDON" }).click();
+    await expect(page).toHaveURL(/\/app\/factures\/[0-9a-f-]{36}$/);
+    await formReady(page);
+  };
+
+  await ouvrir();
+  await champ(page, "Montant").fill("999");
+  await page.getByRole("link", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await ouvrir();
+  await expect(champ(page, "Montant")).toHaveValue("200,00");
+
+  // Retour arrière du navigateur au milieu d'une saisie.
+  await champ(page, "Montant").fill("888");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app$/);
+  await ouvrir();
+  await expect(champ(page, "Montant")).toHaveValue("200,00");
+
+  // Saisie refusée par le serveur, puis abandonnée : ni valeur ni message ne reviennent.
+  await champ(page, "Montant").fill("0");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(erreur(page, "amount")).toBeVisible();
+  await page.getByRole("link", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await ouvrir();
+  await expect(champ(page, "Montant")).toHaveValue("200,00");
+  await expect(erreur(page, "amount")).toHaveCount(0);
 });

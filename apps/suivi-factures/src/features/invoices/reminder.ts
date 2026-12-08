@@ -1,6 +1,7 @@
-// Texte de relance. Il ne dépend que de la facture, du ton, du nom du compte et du jour :
-// mêmes données, même texte. Aucun service extérieur, aucune part d'aléatoire.
+// Message de relance. Il ne dépend que de la facture, du ton, du nom du compte et du jour :
+// mêmes données, même message. Aucun service extérieur, aucune part d'aléatoire.
 // Les modèles sont ceux de la spec, au mot près. Ni pénalités, ni indemnité, ni mise en demeure.
+// Le nom du client n'y figure pas : on écrit au client lui-même, et ce nom est un libellé interne.
 import { formatAmount, formatLongDay } from "./format";
 import { daysLate, daysText } from "./status";
 
@@ -9,39 +10,46 @@ export type Tone = (typeof TONES)[number];
 
 export const TONE_LABELS: Record<Tone, string> = { courtois: "Rappel courtois", ferme: "Relance ferme" };
 
-type Source = { client: string; number: string; amount: string; dueOn: string };
+/** En dessous de ce retard, l'écran rappelle que le ton courtois suffit en général. */
+export const SHORT_DELAY_DAYS = 8;
 
-export function reminderText(tone: Tone, invoice: Source, name: string, day: string): string {
+type Source = { number: string; amount: string; dueOn: string };
+/** L'objet et le corps se copient séparément : l'objet ne doit pas finir dans le corps du message. */
+export type ReminderMessage = { subject: string; body: string };
+
+export function reminder(tone: Tone, invoice: Source, name: string, day: string): ReminderMessage {
   const amount = formatAmount(invoice.amount);
   const due = formatLongDay(invoice.dueOn);
   const late = daysText(daysLate(invoice.dueOn, day));
 
   if (tone === "courtois") {
-    return [
-      `Objet : Facture ${invoice.number} — petit rappel`,
-      "",
+    return {
+      subject: `Facture ${invoice.number} — ${name} — rappel d'échéance`,
+      body: [
+        "Bonjour,",
+        "",
+        `Sauf erreur de ma part, je n'ai pas encore reçu le règlement de la facture ${invoice.number}, d'un montant de ${amount}, arrivée à échéance le ${due}. Vous la trouverez en pièce jointe.`,
+        "",
+        "Il s'agit sans doute d'un simple oubli : pourriez-vous m'indiquer la date à laquelle le paiement est prévu ?",
+        "",
+        "Si votre règlement a été émis entre-temps, merci de ne pas tenir compte de ce message.",
+        "",
+        "Bien cordialement,",
+        name,
+      ].join("\n"),
+    };
+  }
+  return {
+    subject: `Facture ${invoice.number} — ${name} — impayée, échue le ${due}`,
+    body: [
       "Bonjour,",
       "",
-      `Sauf erreur de ma part, la facture ${invoice.number} adressée à ${invoice.client}, d'un montant de ${amount}, arrivée à échéance le ${due}, n'a pas encore été réglée. Il s'agit peut-être d'un simple oubli ou d'un règlement en cours de traitement.`,
+      `La facture ${invoice.number}, d'un montant de ${amount}, était payable le ${due}. À ce jour, elle reste impayée, avec ${late} de retard. Vous la trouverez de nouveau en pièce jointe.`,
       "",
-      "Pourriez-vous me dire où en est son paiement ? Si le virement est déjà parti, ne tenez pas compte de ce message.",
+      "Je vous remercie de procéder à son règlement sous huit jours. Si un élément bloque le paiement (facture non reçue, référence manquante, désaccord sur la prestation), merci de me l'indiquer par retour afin que nous le réglions sans attendre.",
       "",
-      "Je vous remercie par avance.",
-      "",
-      "Bien cordialement,",
+      "Cordialement,",
       name,
-    ].join("\n");
-  }
-  return [
-    `Objet : Facture ${invoice.number} — en retard de ${late}`,
-    "",
-    "Bonjour,",
-    "",
-    `La facture ${invoice.number} adressée à ${invoice.client}, d'un montant de ${amount}, était payable le ${due}. Elle est aujourd'hui en retard de ${late} et reste impayée.`,
-    "",
-    "Je vous demande de procéder à son règlement par virement dès réception de ce message ou, à défaut, de m'indiquer par retour la date précise à laquelle il sera effectué.",
-    "",
-    "Cordialement,",
-    name,
-  ].join("\n");
+    ].join("\n"),
+  };
 }

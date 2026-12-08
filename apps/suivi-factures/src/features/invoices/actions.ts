@@ -90,7 +90,7 @@ export async function markPaidAction(_previous: PaymentState, formData: FormData
   const invoice = await repo.getInvoice(db, user.id, id.data);
   if (!invoice) return { error: MISSING, paidOn };
 
-  const parsed = paymentInput(invoice.issuedOn).safeParse({ paidOn });
+  const parsed = paymentInput.safeParse({ paidOn });
   if (!parsed.success) return { error: parsed.error.issues[0].message, paidOn };
 
   await repo.markPaid(db, user.id, id.data, parsed.data.paidOn);

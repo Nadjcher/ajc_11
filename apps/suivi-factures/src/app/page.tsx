@@ -39,7 +39,7 @@ const limits = [
   "Il n'envoie pas la relance : vous la copiez et l'envoyez de votre propre messagerie.",
   "Il ne se connecte pas à votre banque : c'est vous qui marquez une facture encaissée.",
   "Il ne gère ni la TVA, ni les acomptes, ni les paiements partiels, ni les autres devises que l'euro.",
-  "Le texte de relance est un modèle de courrier, pas une mise en demeure ni un acte juridique.",
+  "Le texte de relance est un modèle de courrier. Ce n'est pas une mise en demeure formelle et il ne remplace pas un conseil juridique.",
 ];
 
 const questions = [
@@ -49,7 +49,7 @@ const questions = [
   },
   {
     q: "Qui voit mes factures et le nom de mes clients ?",
-    a: "Vous seul. Rien n'est public, rien n'est partagé, et vous pouvez exporter ou supprimer vos données depuis votre compte.",
+    a: "Aucun autre utilisateur. Rien n'est public ni partagé ; les données sont hébergées chez nos prestataires techniques, listés dans la politique de confidentialité, et vous pouvez les exporter ou les supprimer depuis votre compte.",
   },
   {
     q: "Mes clients reçoivent-ils quelque chose ?",

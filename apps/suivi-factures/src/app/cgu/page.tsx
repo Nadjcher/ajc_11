@@ -20,7 +20,7 @@ export default function Page() {
           {APP_NAME} est un outil de suivi personnel. Les statuts, les retards et les totaux affichés sont déduits des seules
           informations que vous saisissez : ils ne constituent ni une comptabilité, ni un relevé bancaire, ni un document
           fiscal. Les textes de relance sont des modèles de courrier que vous envoyez vous-même, sous votre responsabilité :
-          ils ne valent ni mise en demeure ni acte juridique, et ne remplacent pas le conseil d&apos;un professionnel du droit.
+          ils ne constituent pas une mise en demeure formelle et ne remplacent pas le conseil d&apos;un professionnel du droit.
         </p>
       </section>
       <section>
