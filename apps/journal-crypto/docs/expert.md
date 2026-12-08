@@ -134,3 +134,126 @@ Remarque hors périmètre : `docs/lancement/legal.md` décrit comme absentes des
 - Madlytics (Capterra) : https://www.capterra.com/p/10045415/Madlytics/
 - CoinMarketMan (annuaires) : https://nexusfi.com/d/journals/coinmarketman/ et https://www.sourceforge.net/software/product/Coin-Market-Manager
 - Frais Kraken : https://support.kraken.com/hc/fr/articles/360030303832-Aper%C3%A7u-des-frais-sur-Kraken (trouvée, non lue) ; comparatif : https://cryptoast.fr/?p=108634
+
+---
+
+# Expert trading crypto des particuliers débutants (France) — journal-crypto — mode app (second passage) — 8 décembre 2026
+Avis : SOLIDE
+
+## Verdict
+Oui, un débutant français peut s'en servir tel quel : les deux erreurs indispensables du premier passage sont corrigées, et le calcul est juste, frais compris. La révision n'a introduit aucune erreur de métier ; il reste deux formulations à préciser (l'aide des frais, la lecture du rapport gain/perte) et trois détails de texte. Rien d'indispensable ne s'oppose à montrer l'outil à de vrais débutants ; l'ouverture au public reste bloquée par les champs légaux à compléter, ce qui est voulu.
+
+Jugement rendu sur lecture du code et des textes ; je n'ai pas fait tourner l'application.
+
+## Points retenus : état
+
+| Point du premier rapport | État | Où |
+|---|---|---|
+| 1. Frais déduits du résultat (indispensable) | Corrigé | `repo.ts`, `TradeForm.tsx`, `input.ts`, accueil, bilan |
+| 2. Libellés long / short (indispensable) | Corrigé | `TradeForm.tsx`, liste de `/app` |
+| 3. Aide « Quantité », levier, CGU art. 1 bis | Corrigé | `TradeForm.tsx`, accueil, `/cgu` |
+| 4. Vente à découvert moins mise en avant | Corrigé | accueil, premier bénéfice |
+| 5. Titre du tableau par erreur | Corrigé | `/app/bilan`, accueil |
+| 6. Aide « Paire », même monnaie | Corrigé | `TradeForm.tsx` |
+| 8. « Date de clôture » | Corrigé | `TradeForm.tsx` |
+| 9. Exemple `BTC/EUR` | Corrigé | `TradeForm.tsx` |
+| Rapport gain/perte | Ajouté, calcul juste | `repo.ts`, `/app/bilan` |
+| Question fiscale en FAQ | Ajoutée, sans article ni taux, exacte | accueil |
+| `docs/lancement/legal.md` | Réaligné, une phrase périmée (détail 5) | — |
+
+Compléments :
+- « Vrai résultat » et « ce que chacune vous a coûté » ont disparu de la page d'accueil.
+- L'article 1 bis des conditions cite les frais et la version des conditions a changé (`2026-12` devient `2026-12.2`).
+- La politique de confidentialité cite les frais parmi les données traitées.
+- Un trade modifié sans frais rouvre avec un champ vide, pas « 0 ».
+
+**Calculs refaits à la main sur la formule de `repo.ts`**
+- Long avec frais : 2 unités, 100 → 101, frais 2,40. (101 − 100) × 2 − 2,40 = −0,40. Trade perdant, taux de réussite 0 %. Conforme.
+- Short avec frais : 0,5 unité, entrée 2 000, sortie 1 900, frais 3. (2 000 − 1 900) × 0,5 − 3 = +47,00. Conforme.
+- Short perdant : 2 unités, 100 → 110, sans frais. (100 − 110) × 2 = −20,00. Conforme.
+- Rapport gain/perte : résultats +20, −10, +30. Gain moyen +25,00, perte moyenne −10,00, rapport 25 ÷ 10 = 2,50. Conforme.
+- Rapport avec frais : un trade à +9,00 et un à −0,40 donnent 9,00 ÷ 0,40 = 22,50. Conforme.
+- Sans trade gagnant ou sans trade perdant : « — », aucune division par zéro.
+
+## Erreurs métier
+
+Aucune erreur indispensable.
+
+1. **[utile] L'aide des frais ne dit pas qu'il faut additionner l'achat et la revente.**
+   - Où : `src/features/trades/TradeForm.tsx`, aide sous « Frais payés (facultatif) ».
+   - Pourquoi : la spec précise que les frais couvrent l'ouverture et la clôture, mais l'écran dit seulement « Total des frais de ce trade ». Un débutant recopie les frais du dernier ordre, celui de la revente, et déduit la moitié de ce qu'il a payé. Le résultat reste alors surestimé, ce que la révision voulait corriger.
+   - Second cas non traité : selon la plateforme et l'ordre, les frais peuvent être prélevés dans la crypto reçue plutôt que dans la monnaie des prix (usage du métier, non confirmé sur les pages officielles, voir « Non vérifié »).
+   - Correction mot pour mot : « Total des frais de ce trade, achat et revente additionnés, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas. »
+
+2. **[utile] « Rapport gain/perte » est affiché sans dire ce qu'il mesure.**
+   - Où : `src/app/app/bilan/page.tsx`.
+   - Pourquoi : le chiffre est juste et c'est la définition usuelle (gain moyen ÷ perte moyenne). Mais un débutant le lit comme « total des gains ÷ total des pertes », ou croit qu'un rapport supérieur à 1 signifie qu'il gagne. Avec un rapport de 2,50 et 20 % de réussite, il perd.
+   - Correction mot pour mot, phrase sous les chiffres : « Rapport gain/perte : gain moyen divisé par perte moyenne. À lire avec le taux de réussite : un rapport élevé ne suffit pas si peu de trades sont gagnants. »
+   - Cette phrase décrit un calcul, elle ne recommande rien : elle reste hors du conseil.
+   - Source : usage du métier.
+
+3. **[détail] « Quatre chiffres » est périmé.**
+   - Où : `src/app/page.tsx`, bénéfice « Un bilan honnête ».
+   - Pourquoi : le bilan affiche désormais aussi le rapport gain/perte.
+   - Correction mot pour mot : « Résultat total, taux de réussite, gain moyen, perte moyenne et rapport entre les deux. Calculés sur vos trades à vous. »
+
+4. **[détail] « Gain moyen » et « Perte moyenne » affichent `0,00` quand il n'y a aucun trade gagnant ou perdant.**
+   - Où : `/app/bilan`, calcul dans `repo.ts`.
+   - Pourquoi : dans le même cas, le rapport affiche « — ». Une perte moyenne de `0,00` se lit comme « mes pertes sont nulles », alors qu'il n'y en a pas.
+   - Correction : afficher « — » pour une moyenne sans trade.
+
+5. **[détail] Deux restes de l'ancienne rédaction.**
+   - `src/features/trades/input.ts` : le message « Choisissez achat ou vente. » garde l'ancien vocabulaire. Il n'apparaît que sur une requête forgée. Correction : « Choisissez le sens de la position. »
+   - `docs/lancement/legal.md`, dernière phrase : « Cette révision s'applique quand la spec révisée est validée et construite. » Elle est construite ; phrase à retirer.
+
+Ce qui est juste : la formule long et short frais déduits, le classement gagnant ou perdant après frais, l'arrondi au centime cohérent entre liste et bilan, le rapport recalculable à partir des moyennes affichées, les frais négatifs refusés, la limite « coûts de financement et liquidation », la réponse fiscale, l'avertissement de pied de page.
+
+## Ce que le produit fait produire à l'utilisateur
+Le bilan tient en six chiffres et un tableau par erreur notée. Un praticien le lit sans effort et y trouve ce qu'il cherche d'abord : le rapport gain/perte à côté du taux de réussite.
+
+- **Rapprochement avec la plateforme.** Le « Résultat total » peut maintenant être comparé au solde, à condition que les frais soient saisis en entier (erreur 1).
+- **Mélange brut et net.** La mention « frais déduits quand vous les avez saisis » est honnête. Mais ni la liste ni le bilan ne montrent quels trades ont des frais : un bilan peut mêler des résultats bruts et nets sans que l'utilisateur le voie. Utile plus tard : afficher dans le bilan « Frais saisis sur N trades sur M ».
+- **Réponse fiscale.** « Journal Crypto ne calcule pas de plus-value imposable et ne remplace ni un outil de déclaration ni un professionnel » est exacte et suffit. Elle ne cite ni article ni taux, donc rien à tenir à jour.
+- **Tableau par erreur.** Le titre « Résultat de vos trades, par erreur notée » n'affirme plus de causalité.
+
+## Ce qui manque
+**Indispensable avant de montrer à de vrais débutants** : rien.
+
+**Utile, à faire avant ou juste après les premiers retours**
+- L'aide des frais (erreur 1) et la phrase de lecture du rapport (erreur 2) : deux textes, aucune fonction.
+
+**Utile plus tard**
+- Le compte des trades avec frais dans le bilan.
+- Un champ « Stop prévu » pour un résultat en multiples du risque, déjà noté dans la spec.
+
+**Points reportés par décision de l'humain : je maintiens mon avis sur les trois, sans en faire un obstacle.**
+- Liste d'erreurs élargie : « Émotion » reste trop large pour être exploitable. Le report est défendable tant que les retours d'utilisateurs sont bien recueillis.
+- Mention « TTC » : à trancher avec le juriste avant l'ouverture au public, pas avant une démonstration.
+- Plafond de 20 trades : le concurrent gratuit et sans plafond existe toujours (voir « Marché et prix »). L'hypothèse à risque n° 2 du brief reste aggravée.
+
+**Hors sujet, à ne pas ajouter** : inchangé (calcul fiscal, cours en direct, connexion aux plateformes, affiliation).
+
+## Marché et prix
+- Rien de nouveau depuis le premier passage, le même jour ; le tableau des prix de `docs/expert.md` reste valable.
+- Stonk Journal revérifié : son site décrit toujours une offre gratuite avec saisie manuelle illimitée, sans plafond mensuel de trades. Les sources divergent sur l'existence d'une offre Pro à 10 $ par mois.
+- Kraken affiche 1 % de frais sur les achats instantanés et 1,5 % sur les ordres personnalisés de son application grand public. Un aller-retour coûte donc 2 % ou plus au débutant qui n'utilise pas l'interface avancée. Le champ « Frais payés » était bien la correction prioritaire, et l'erreur 1 ci-dessus n'est pas cosmétique.
+- Effet des règles sur la cible : inchangé. Le débutant français fait du comptant en euro sur une plateforme autorisée ; les libellés, le choix par défaut « Achat puis revente (long) » et l'exemple `BTC/EUR` sont écrits pour lui.
+
+## Non vérifié
+- Devise de prélèvement des frais selon les plateformes (monnaie de cotation ou crypto reçue) : les pages de barème consultées ne le précisent pas ; usage du métier.
+- Existence actuelle de l'offre Pro de Stonk Journal à 10 $ par mois : sources contradictoires.
+- Les réserves de la section « Non vérifié » du premier rapport restent entières : grilles de frais officielles, texte de la décision AMF, article 150 VH bis du CGI.
+- Relèvent d'un juriste :
+  - l'affichage du prix (TTC ou franchise de TVA) ;
+  - l'absence du prix sur `/app/abonnement`, là où l'utilisateur s'engage (défaut n° 5 du backlog) : information précontractuelle, règle citée de mémoire ;
+  - le moment où une résiliation prend effet : `docs/lancement/legal.md` demande de vérifier ce que « l'écrit `/cgu` », or l'article 4 des conditions dit seulement « à tout moment », sans préciser si l'accès Pro court jusqu'à l'échéance ;
+  - la frontière avec le conseil en crypto-actifs si la phrase de lecture du rapport (erreur 2) est jugée trop directive ;
+  - les quatre clauses réservées de `src/legal/config.ts`.
+
+## Sources
+- Kraken, barème des frais : https://www.kraken.com/help/fees
+- Kraken, aperçu des frais (aide) : https://support.kraken.com/au/articles/360030303832-overview-of-fees-on-kraken?mode=consumerapp
+- Stonk Journal, « Best Free Trading Journals in 2026 » : https://stonkjournal.com/articles/best-free-trading-journals-2026
+- Stonk Journal, comparaison avec Tradervue : https://stonkjournal.com/articles/stonkjournal-vs-tradervue
+- TradingToolsHub, guide des prix de Stonk Journal (tiers) : https://tradingtoolshub.com/blog/stonk-journal-pricing-guide-2026/
+- Sources du premier passage : voir `apps/journal-crypto/docs/expert.md`.
