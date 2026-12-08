@@ -34,13 +34,26 @@
     color-scheme: dark;
   }
 
-  body {
-    color: var(--color-fg);
+  /* Le décor est porté par la racine, une seule fois, en haut de page : il ne se répète pas
+     quand la page est plus haute que l'écran. */
+  html {
     background-color: var(--color-void);
-    /* Deux halos diffus : le décor ne dépend d'aucune image. */
     background-image:
       radial-gradient(48rem 30rem at 12% -6rem, rgb(124 108 246 / 0.22), transparent 70%),
       radial-gradient(40rem 28rem at 92% 18%, rgb(196 181 253 / 0.1), transparent 70%);
+    background-repeat: no-repeat;
+    background-size: 100% 60rem;
+  }
+
+  body {
+    color: var(--color-fg);
+  }
+
+  /* Bouton du calendrier dans un champ date : même repère au clavier que le reste. */
+  ::-webkit-calendar-picker-indicator:focus-visible {
+    outline: 2px solid var(--color-pulse);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 
   h1,

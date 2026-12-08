@@ -1,7 +1,7 @@
 /** Les briques visuelles du socle. Couleurs et reliefs : uniquement les jetons de globals.css. */
 export const ui = {
   field:
-    "w-full rounded-2xl border border-edge bg-void/60 px-4 py-2.5 text-base text-fg shadow-well placeholder:text-dim/85 focus:border-pulse",
+    "w-full rounded-2xl border border-edge bg-void/60 px-4 py-2.5 text-base text-fg shadow-well placeholder:text-dim/85 focus:border-pulse aria-invalid:border-alert",
   label: "grid content-start gap-1.5 text-sm text-dim",
   primary:
     "rounded-full bg-gradient-to-br from-pulse to-[#7c6cf6] px-6 py-2.5 text-center font-semibold text-void shadow-neon transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg disabled:opacity-50 disabled:shadow-none",

@@ -334,3 +334,56 @@ Contrastes OK (texte normal, minimum 4,5:1) :
 - Fond du texte sur les halos : le fond de page est supposé uni (#0c0b14) dans le calcul. Les halos violets sont à moins de 22 % d'opacité et ne changent pas les verdicts, mais je ne les ai pas échantillonnés pixel par pixel.
 - Effets de survol (`hover`) : non mesurés.
 - Dans les captures pleine page à 375 px, une bande de fond plus claire apparaît à environ 240–275 px de haut. C'est vraisemblablement un artefact de `background-attachment: fixed` en capture pleine page ; je n'ai pas pu le confirmer à l'écran réel.
+
+---
+
+# QA journal-crypto (passe apparence, thème sombre, tour 2) — 2026-12-08
+Verdict : À CORRIGER (apparence). Les défauts 1 à 6 sont corrigés, sauf un point mineur. Mais la correction « fond de page non fixe » crée une coupure de fond visible toutes les 800 px, défaut majeur.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| R1 gate | OK | `npm run gate` : 10 étapes OK, « GATE: VERT ». |
+| R2 défaut 1, focus | OK | Voir détail ci-dessous. |
+| R3 défaut 2, contours des champs | OK pour les contours ; ÉCHEC partiel pour l'état d'erreur | Voir détail ci-dessous. |
+| R4 défaut 3, texte d'exemple | OK | Voir détail ci-dessous. |
+| R5 défaut 4, scène | OK | Taille et chevauchements mesurés aux deux largeurs. |
+| R6 défaut 5, hauteurs en erreur | OK (écart natif de 2 px) | Mesuré aux deux largeurs. |
+| R7 défaut 6, pied de page | OK | Centrage mesuré à 1280 et 375 sur 4 pages. |
+| R8 régressions | ÉCHEC (défaut A) | Pas de débordement, pas d'erreur console, mais une coupure de fond visible. |
+
+## Détail
+**R2 (focus).** J'ai atteint chaque élément par Tab, avec 600 ms d'attente avant de mesurer, aux deux largeurs.
+- Boutons principaux : le contour est `solid 2px rgb(241,238,252)` (#f1eefc), à 4 px de décalage. Contraste de 15,9 à 17,1:1 contre ce qui l'entoure (fond de page ou carte). Boutons concernés : « Créer mon compte » (atteignable même formulaire vide) ; « Me connecter », « Recevoir le lien », « Enregistrer » (réinitialisation et modification) ; « Ajouter », « Payer (simulation) » ; « Commencer gratuitement » et « Créer mon journal » sur l'accueil.
+- Boutons secondaires, liens, champs, cases, listes, date, zone de texte, « Supprimer mon compte », « Télécharger mes données », « Se déconnecter », « Modifier », « Supprimer », liens du pied de page : `solid 2px rgb(196,181,253)` (#c4b5fd) à 3 px, contraste de 9,9 à 10,6:1.
+- Réserve mineure : le 4e arrêt Tab du champ date, le bouton calendrier interne, a `outline: none`. L'élément hôte n'a plus d'anneau à cet arrêt. Les segments jour, mois et année ont leur anneau.
+
+**R3 (contours).**
+- Contour des champs, listes, zone de texte et date : `--color-edge` #7772a0. Contraste 4,38:1 sur la page, 4,08:1 sur les cartes (calculé depuis les couleurs mesurées). Les 8 champs du formulaire de trade ont bien cette couleur.
+- Focus d'un champ : bordure #c4b5fd (10,6:1) plus anneau de 2 px. Il se distingue nettement de l'état normal.
+- Échec partiel (voir défaut B) : en erreur de validation, un champ `aria-invalid` a exactement le même contour que les champs normaux, rgb(119,114,160). Le style `aria-invalid` n'existe pas dans le CSS. L'erreur ne se lit que par le message rose sous le champ.
+
+**R4 (texte d'exemple).** Le placeholder « BTC/USDT » est en `text-dim/85`. Contraste calculé à partir des couleurs mesurées : 6,22:1 sur la page, 6,11:1 dans une carte (seuil 4,5:1).
+
+**R5 (scène).** À 375 px : SVG de 277 px de large, échelle 0,69. Les libellés sont de 17 unités SVG, soit 11,8 px réels (9 px avant). À 1280 px : 17,8 px. Boîtes des 3 libellés : aucun chevauchement, aucune coupure aux deux largeurs.
+
+**R6 (formulaire de trade en erreur).** À 1280 px, les champs d'une même ligne ont le même `y` : 177/177, 285/285, 393/393. Le select « Sens » mesure 44 px contre 46 px pour « Paire ». Sans erreur, l'écart est identique : c'est la hauteur native du select, non plus un étirement (56 px avant). À 375 px, empilé, tout est cohérent.
+
+**R7 (pied de page).** Sur `/`, `/inscription`, `/app` et `/cgu`, à 1280 px : les liens vont de x=450 à 830, centre 640. À 375 px : centre 187, liens sur 2 lignes centrées. Pas de débordement.
+
+**R8 (autres régressions).** `scrollWidth` égal à `clientWidth` à 1280 et 375 sur `/`, `/app` (avec 3 trades), `/app/bilan`, `/app/compte`, `/app/abonnement`, `/cgu`, `/inscription`. Aucune erreur console ni exception JS. `/app` avec trades, bilan et compte relus aux deux largeurs : lisibles, signes +/− présents.
+
+## Défauts
+A. [majeur] Coupure de fond visible toutes les 800 px (régression due au retrait de `background-attachment: fixed`). Reproduire : ouvrir `/`, `/cgu` ou `/app` avec une page plus haute que la fenêtre (800 px de haut dans mon test), à 1280 ou 375 px. Faire défiler, ou capturer en pleine page. Attendu : fond continu. Observé : sur ces 3 pages, une ligne de coupure nette traverse la page à `y = 800`, hauteur de la fenêtre. Le dégradé se répète, avec un halo violet qui recommence et une bande plus claire. C'est visible à l'écran réel, en défilant. Cause mesurée : `html` mesure 800 px (la fenêtre) alors que `body` mesure 1132 à 4195 px. Le `background-image` du body est donc répété à chaque 800 px. Cela explique aussi la « bande plus claire à 240–275 px » notée au tour 1 en pleine page à 375 px. Ce n'était pas un artefact de `fixed`.
+
+B. [mineur] L'état d'erreur d'un champ n'a pas de contour distinct. Un champ avec `aria-invalid="true"` a le même contour #7772a0 qu'un champ valide. L'erreur ne se lit que par le message rose, et `aria-invalid` est bien posé.
+
+C. [mineur] Le bouton calendrier du champ date n'a pas d'anneau de focus (`outline: none`) au 4e arrêt Tab. Les segments jour, mois et année en ont un.
+
+D. [mineur] Le select « Sens » mesure 44 px contre 46 px pour les champs voisins. C'est la hauteur native du select, sans effet visible sur l'alignement du haut. Informatif.
+
+## Non couvert
+- Je n'ai pas mesuré l'effet de survol.
+- Je n'ai pas testé le remplissage automatique du navigateur.
+- Je n'ai pas vu la liste native ouverte, qui n'apparaît pas dans Chromium headless.
+- Je n'ai mesuré qu'une hauteur de fenêtre, 800 px.
+- Je n'ai pas échantillonné pixel par pixel les halos. Les contrastes de texte du tour 1 ne sont pas revérifiés ; j'ai vérifié seulement le placeholder et les contours.
