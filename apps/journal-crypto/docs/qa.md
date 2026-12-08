@@ -1,3 +1,78 @@
+<!-- Tour 3 -->
+# QA journal-crypto — 2026-12-08
+Verdict : LIVRABLE
+
+Gate vert : `npm run gate` est passé de bout en bout (tous les pas OK, "GATE: VERT"). Aucun test en échec, donc rien à relancer.
+Chaque critère a été rejoué par script Playwright sur un build de production, avec un vrai Postgres 16 (migrations appliquées, E2E_MODE=1, port 3200). Les scripts sont dans `/tmp/tmp.wsTOv3E6aD`.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| CA-1 | OK | Compte neuf sur /app : « Aucun trade pour l'instant. Notez le premier ci-dessus. » affiché, 0 trade. |
+| CA-2 | OK | Achat « btc/usdt » 2 × 100→110 : ligne « BTC/USDT · Achat · 08/12/2026 », résultat « +20,00 ». |
+| CA-3 | OK | Vente 2 × 100→110 : « −20,00 ». |
+| CA-4 | OK | Paire « blanche », prix d'entrée 0, date 2999-01-01 : trois messages sous les bons champs (« La paire est obligatoire. », « Le prix d'entrée doit être supérieur à zéro. », « La date ne peut pas être dans le futur. »). Liste inchangée (2→2). Sortie 110, quantité 3 et raison conservées. |
+| CA-5 | OK | Modification d'une vente (prix de sortie 110→95), enregistrement, retour sur /app : « +10,00 » dans la liste. Le formulaire était prérempli (110, ETH/USDT, vente). |
+| CA-6 | OK | Annuler : 3 trades, rien supprimé. Confirmer : 2 trades, toujours 2 après rechargement. |
+| CA-7 | OK | Bob ne voit pas SECRET/USDT dans sa liste, son bilan est vide, et l'adresse de modification d'Alice affiche « Page introuvable » sans aucune donnée. |
+| CA-8 | OK | Les vraies requêtes serveur de Bob (modification, suppression) ont été rejouées avec l'identifiant du trade d'Alice. La modification répond « Ce trade est introuvable. ». Le trade d'Alice est inchangé (+20,00, SECRET/USDT toujours présent). |
+| CA-9 | OK | Bilan vide : « Notez au moins un trade pour voir votre bilan. » avec le lien « Noter un trade », qui ramène sur /app. |
+| CA-10 | OK | Trades +20, −10, +30 : 3 trades, +40,00, 67 %, +25,00, −10,00, et la mention « Montants supposés dans une même monnaie, hors frais. » est visible. |
+| CA-11 | OK | « Pas de plan » : 2 trades, −15,00. « Sans erreur notée » : 1 trade, +20,00. |
+| CA-12 | OK | Avec 20 trades, le 21ᵉ est refusé : « Le plan gratuit est limité à 20 trades. Passer au plan Pro », lien vers /app/abonnement, liste à 20 (aussi après rechargement). Une suppression ramène à 19, un ajout remonte à 20 (le 21ᵉ tenté juste après n'a pas été retesté en parallèle ici, mais le refus reste vérifié en CA-13). |
+| CA-13 | OK | Paiement simulé : plan « Pro », 21ᵉ trade accepté (liste à 21). Après résiliation : plan « Gratuit », 21 trades toujours visibles, nouvel ajout refusé (liste à 21). |
+| CA-14 | OK | Sans session, /app, /app/bilan et /app/trades/<id> redirigent vers /connexion (/app/abonnement aussi). Un cookie de session bidon est lui aussi renvoyé vers /connexion après un court délai. |
+
+## Étape 3 : les tests e2e prouvent-ils les critères ?
+J'ai lu `e2e/trades.spec.ts` et `e2e/abonnement.spec.ts`. Chaque CA-n a un test intitulé avec son identifiant, avec de vraies assertions sur le résultat visible (texte exact du résultat, nombre de lignes, messages d'erreur, valeurs conservées, redirections).
+- CA-7 et CA-8 : la manœuvre est réaliste (identifiant remplacé dans le formulaire, puis vérification de l'état chez Alice et chez Bob).
+- CA-12 et CA-13 : ils vérifient la limite côté serveur, le lien vers l'abonnement, la libération d'une place et la résiliation.
+- Aucun test ne se contente de « la page se charge ». Je n'ai pas trouvé de test qui triche.
+- Ce que les tests ne couvrent pas, et que j'ai donc fait moi-même : la concurrence sur le quota, la comparaison de la liste et du bilan au calcul exact sur valeurs extrêmes, et l'enregistrement d'un trade extrême sans rien changer.
+
+## Étape 5 : code
+- Aucun `TODO`, `FIXME` ni `console.log` dans `src/`, `e2e/` ni `scripts/`.
+- Aucun secret en dur : `.env.example` ne contient que des valeurs vides, et il n'y a aucun fichier `.env` suivi par git.
+- Pas de données factices en production : le paiement simulé et la boîte d'e-mails de test ne servent que si `devToolsEnabled` est vrai (E2E_MODE sur localhost), et la route `/api/dev/outbox` répond 404 sinon.
+
+## Défauts
+1. [mineur] Paire de 20 caractères sans espace coupée au milieu à 375 px. Étapes : noter une paire « WWWWWWWWWWWWWWWWWWWW » et ouvrir /app à 375 px. Attendu : un mot lisible. Observé : le mot passe à la ligne avec un « W » seul sur la 2ᵉ ligne. C'est un choix volontaire (`break-all`) pour éviter le débordement, et rien ne déborde.
+2. [mineur] Le séparateur « · » se retrouve en début de ligne quand la paire est longue (emojis, ABCDEFGHIJKLMNOPQRST, SSSS…) à 375 px. Cosmétique.
+3. [mineur] Prix « .5 » ou « 5. » refusés avec « doit être un nombre (8 décimales au plus) », et le même message sort pour plus de 12 chiffres avant la virgule. Il est peu explicite pour ce dernier cas.
+4. [mineur] La page « introuvable » d'une modification répond en HTTP 200 au lieu de 404 (le contenu est bien « Page introuvable »). Aucune fuite : trade inexistant, trade d'un autre et identifiant mal formé donnent des réponses de même forme.
+
+Aucun défaut bloquant ni majeur.
+
+## Les trois angles
+
+1. **Isolation entre comptes (IDOR)** : aucune faille trouvée.
+   - Les requêtes serveur de modification et de suppression de Bob, rejouées avec l'identifiant du trade d'Alice, n'ont rien changé : la modification répond « introuvable » et la suppression est sans effet.
+   - L'adresse de modification d'Alice, ouverte par Bob, donne « Page introuvable » sans aucune donnée d'Alice.
+   - `/api/trades` et `/api/trades/<id>` n'existent pas (404). `/api/health` répond `ok`. `/api/billing/webhook` en GET répond 405. `/api/auth/list-sessions` ne renvoie que les sessions de l'appelant (appel authentifié, je n'ai pas vérifié ce qu'il renvoie pour un autre compte).
+
+2. **Concurrence sur le quota de 20 trades** (vrai Postgres, requêtes serveur identiques rejouées en parallèle, comptage direct en base) :
+   - 5 trades puis 40 ajouts parallèles : 20 en base.
+   - 19 trades puis 30 ajouts parallèles : 20 en base.
+   - 6 onglets cliquant « Ajouter » en même temps à 19 trades : 20 en base.
+   - Suppressions et ajouts mêlés à 20 trades (10 suppressions et 25 ajouts, puis 3 rondes mêlées échantillonnées toutes les 30 ms) : maximum observé 20, final 20.
+   - Le quota n'a jamais été dépassé.
+
+3. **Valeurs limites de calcul** (17 trades à 375 px, comparés à un calcul exact en entiers) :
+   - Cas testés : 999999999999,99999999 × 999999999999,99999999 (achat et vente), prix 0,00000001, prix très proches, arrondi à ±0,005, résultats à ±0,004, quantité maximale avec prix à 8 décimales, paire de 20 W, paire japonaise, arabe, 10 « ß » (devient 20 « S »), 10 emojis, saisie « 1 000 » et « 1 010,5 ».
+   - Résultats : chaque ligne de la liste correspond au calcul exact (+0,01 / −0,01 pour ±0,005, 0,00 sans signe pour ±0,004 et pour les prix très proches).
+   - Bilan : total +1 000 000 000 000 999 999 970 029,99, égal à la somme des résultats affichés dans la liste. Taux 59 % (10/17), gain moyen et perte moyenne conformes. Les lignes par erreur totalisent 17 trades et le même total.
+   - Modifier chaque trade extrême et enregistrer sans rien changer laisse tous les résultats identiques.
+   - Mise en page à 375 px, mesurée par script et vérifiée sur les captures `g-liste.png`, `g-bilan.png` et `g-edit.png` (la capture `g-edit.png` n'a été regardée que pour le trade ACHAT/GROS ; les deux autres pages de modification n'ont été vérifiées que par mesure) : aucun débordement horizontal, aucun élément chevauché ni hors écran, aucune colonne écrasée. Les grands nombres passent à la ligne entre groupes de milliers, et les cartes du bilan restent lisibles.
+
+## Non couvert
+- Le rejeu de requêtes forgées avec un octet nul dans la paire n'a pas été confirmé (mon remplacement dans le corps de la requête n'a probablement pas été appliqué) : NON VÉRIFIÉ. Le journal du serveur ne montre aucune erreur.
+- Je n'ai pas relancé le parcours complet sur la base embarquée (PGlite) : le gate l'a fait via les tests e2e. Mes rejeux et la concurrence ont été faits uniquement sur Postgres.
+- Stripe réel, e-mails réels (Resend) et limitation de débit par adresse cliente : non testés, ce sont des services simulés ici.
+- Aucun navigateur autre que Chromium n'a été essayé. Je n'ai mesuré que 375 px et 1000 px.
+
+Nettoyage : next-server et Postgres arrêtés (restent seulement des processus défunts), répertoire Postgres temporaire supprimé, `git status --short` vide, aucun fichier de `apps/` ni de `template/` modifié, ni commit ni push.
+
+---
+
 <!-- Tour 2 -->
 # QA journal-crypto — 2026-12-08
 Verdict : À CORRIGER
