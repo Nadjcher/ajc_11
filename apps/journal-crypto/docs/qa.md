@@ -387,3 +387,58 @@ D. [mineur] Le select « Sens » mesure 44 px contre 46 px pour les champs voisi
 - Je n'ai pas vu la liste native ouverte, qui n'apparaît pas dans Chromium headless.
 - Je n'ai mesuré qu'une hauteur de fenêtre, 800 px.
 - Je n'ai pas échantillonné pixel par pixel les halos. Les contrastes de texte du tour 1 ne sont pas revérifiés ; j'ai vérifié seulement le placeholder et les contours.
+
+---
+
+# QA journal-crypto (apparence, thème sombre, tour 3) — 2026-12-08
+Verdict : LIVRABLE (apparence). Les défauts A, B (formulaire de trade) et C sont corrigés. Il reste un défaut mineur : sur l'inscription, aucun champ n'est marqué en erreur. Aucun défaut bloquant ou majeur.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| T1 gate | OK | `npm run gate` : 10 étapes OK, « GATE: VERT ». |
+| T2 fond continu (défaut A) | OK | Détail ci-dessous. |
+| T3 contour d'erreur (défaut B) | OK pour le trade, ÉCHEC mineur pour l'inscription | Détail ci-dessous. |
+| T4 bouton calendrier (défaut C) | OK | Détail ci-dessous. |
+| T5 non-régression du tour 1 | OK | Détail ci-dessous. |
+| T6 débordement, console, lisibilité | OK | Détail ci-dessous. |
+
+## Détail
+**T2 (défaut A).**
+- Pages et tailles : `/`, `/cgu`, `/app` (20 trades, 2983 px de haut à 1280 px et 3293 px à 375 px), `/app/bilan`, `/app/compte`, `/app/abonnement`, `/connexion`, `/inscription`. Chacune à 1280 et 375 px de large, avec 800 et 600 px de haut de fenêtre.
+- Nouveau mécanisme : le décor est porté par `html` (`background-size: 100% 60rem`, `no-repeat`). `html` mesure encore la hauteur de la fenêtre, mais l'image ne se répète plus.
+- Captures pleines pages : colonne x=5, plus x=20 et x=largeur−6, sur toute la hauteur. Le saut maximal entre deux pixels voisins est de 1 à 3 niveaux de couleur sur 255. Il n'y a aucune coupure à y=800 ni à y=600. La couleur descend en douceur de (27,24,50) à (12,11,20) dans les 300 à 450 premiers pixels. Ensuite elle est uniforme. Seule exception : 44 niveaux de saut à y≈3974 sur l'accueil à 375 px. C'est le trait de séparation du pied de page, que j'ai vu sur la capture, pas une coupure de fond.
+- Captures de fenêtre après défilement (mi-page et bas, `/`, `/cgu`, `/app`, `/app/compte`, aux deux largeurs et aux deux hauteurs) : saut maximal de 1 à 2 niveaux. Relues à l'œil : six captures ; le fond est continu et le texte lisible partout.
+- Pages courtes (`/connexion`, `/inscription`, `/mot-de-passe-oublie`) à 1280×800, 375×600 et 1280×600 : les pixels du bas valent (12,11,20), comme ceux de la page. Aucune bande d'une autre couleur sous le contenu.
+
+**T3 (défaut B).**
+- Formulaire de trade, envoyé vide : les champs en erreur (paire, prix d'entrée, prix de sortie, quantité) ont `aria-invalid=true` et un contour `rgb(255,143,168)`, contre `rgb(119,114,160)` à l'état normal. Contraste de ce contour sur la carte : 8,46:1 (seuil 3:1). Contre le contour normal, 2,07:1 en luminance, mais la teinte rose les distingue nettement. Les champs valides restent au contour normal.
+- Un champ en erreur reste distinct du focus : le contour reste rose et s'y ajoute l'anneau `solid 2px #c4b5fd` à 3 px.
+- Un champ corrigé retrouve son contour normal.
+- Inscription : voir défaut 1.
+
+**T4 (défaut C).** Tab dans le champ date : les arrêts jour, mois et année ont un anneau `#c4b5fd`. À l'arrêt du bouton calendrier, l'icône est entourée d'un carré clair bien visible. Défaut C corrigé.
+
+**T5 (non-régression du tour 1).** Mesures faites par Tab, avec 600 ms d'attente, à 1280 et 375 px.
+- Boutons principaux : anneau `solid 2px #f1eefc` à 4 px.
+- Boutons secondaires et liens : anneau `solid 2px #c4b5fd` à 3 px.
+- Contour des champs : `#7772a0`, soit 4,08:1 sur les cartes (seuil 3:1).
+- Texte d'exemple : `text-dim` à 85 % d'opacité, soit 6,1 à 6,2:1 d'après la mesure du tour 2. Je n'ai pas recalculé le contraste cette fois, seulement relevé la couleur calculée.
+- Scène de l'accueil : 3 libellés de 20 px de haut à 1280 px et 13 px à 375 px.
+- Formulaire de trade en erreur, à 1280 px : champs d'une même ligne alignés. L'écart de hauteur du select (44 px contre 46 px) est inchangé et sans effet visible.
+- Pied de page : centré à x=640 sur 1280 px et à x=187 sur 375 px.
+
+**T6.**
+- `scrollWidth` égal à `clientWidth` sur les 8 pages, aux deux largeurs et aux deux hauteurs.
+- Aucune erreur console ni exception JS sur l'ensemble du parcours.
+- Relues à l'œil : `/`, `/inscription` (en erreur), `/app` avec 20 trades, `/app/bilan` et `/app/compte`. Texte lisible, signes +/− présents. Aucun fond blanc ni zone sans fond. Je n'ai relu à l'œil que `/` à 1280 px et `/app/compte` à 375 px, pas chaque page aux deux largeurs.
+- `/app/abonnement` : seuls le fond, l'absence de débordement et les anneaux de focus sont vérifiés. Je n'ai pas relu la page à l'œil.
+
+## Défauts
+1. [mineur] Sur l'inscription, aucun champ n'est signalé en erreur (B corrigé seulement pour le formulaire de trade). Reproduire : ouvrir `/inscription`, cliquer « Créer mon compte » avec le formulaire vide. Attendu : le champ concerné (Nom) a un contour distinct et `aria-invalid`. Observé : le message « Le nom est obligatoire. » s'affiche en bas du formulaire, mais Nom, e-mail et mot de passe gardent `rgb(119,114,160)` et `aria-invalid` est absent. L'erreur reste lisible par le texte rose, qui nomme le champ. Il manque seulement de poser l'attribut dans `AuthForm` (et probablement `ForgotPasswordForm`, `ResetPasswordForm`, `DeleteAccount`).
+2. [mineur, hors thème, déjà connu] `/cgu` et `/mentions-legales` affichent encore « [À COMPLÉTER] » et le bandeau « Brouillon ».
+
+## Non couvert
+- Le champ date en erreur de validation.
+- Les effets de survol, le remplissage automatique et la liste native ouverte, comme aux tours précédents.
+- `/app/abonnement` n'a été mesuré que sur le fond, le débordement et le focus, pas relu à l'œil.
+- Je n'ai pas recalculé les contrastes de texte du tour 1. Seuls ont été remesurés les contours, le focus et le texte d'exemple, d'après les couleurs calculées.
