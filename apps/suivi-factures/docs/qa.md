@@ -49,3 +49,78 @@ Gate : `npm run gate` relancé par mes soins, GATE: VERT (aucun test neutralisé
 - **Paiement réel Stripe** : seul le paiement simulé (`/dev/paiement`) a été testé. Le webhook signé, le renouvellement et l'échec de paiement ne l'ont pas été.
 - **Autres navigateurs** (Firefox, Safari) et lecteur d'écran : non testés. Le sélecteur de date natif s'affiche selon la locale du navigateur de test (`mm/dd/yyyy`), sans lien avec l'app.
 - **Scripts jetables** : conservés dans `/tmp/claude-0/s/604165034838/scratchpad/qa-sf/` avec les captures (`home375.png`, `m-long.png`, `relance.png`, etc.) ; le serveur du port 3400 est arrêté.
+
+---
+
+<!-- Reprise après l'expert, tour 1 -->
+# QA suivi-factures — 2026-12-08
+Verdict : À CORRIGER
+
+Gate vert et CA-1 à CA-15 tous OK, mais un défaut majeur sur le formulaire de modification : après un retour arrière du navigateur qui suit une navigation complète, les champs de date ne montrent plus les valeurs enregistrées, et « Enregistrer » les écrit en base (défaut 1).
+
+Les contrôles ont été rejoués par scripts Playwright (Chromium) sur `http://localhost:3400` (E2E_MODE, base neuve). Trois échecs initiaux venaient de mes scripts (lecture avant affichage) et passent une fois rejoués en attendant la page ; le seul échec réel est le défaut 1.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| Gate | OK | `npm run gate` → les 10 étapes « OK », `GATE: VERT`, code de sortie 0. |
+| Tests e2e (tricherie ?) | OK | Lecture de `e2e/factures.spec.ts`, `abonnement.spec.ts`, `accueil.spec.ts` : chaque CA a un test à son nom, avec assertions sur le résultat visible (textes exacts, totaux, presse-papiers lu, facture d'autrui relue après requête forgée). Aucun test neutralisé. Limite : le test « une saisie abandonnée… » ne couvre que les navigations internes (voir défaut 1). |
+| CA-1 | OK | Compte neuf : « Aucune facture pour l'instant. Enregistrez la première ci-dessus. », totaux `0,00 €` et `0,00 €`. |
+| CA-2 | OK | F-2026-014 / Atelier Nord / 1200 / échéance J+30 : ligne « En attente », `1 200,00 €` (espace insécable), total en attente `1 200,00 €`, pas de « Relancer ». Persistant après rechargement. |
+| CA-3 | OK | 450,50 € échue il y a 12 jours : « En retard », « 12 jours de retard », total en retard `450,50 €`. Échéance aujourd'hui : « En attente ». Échéance hier : « 1 jour de retard ». |
+| CA-4 | OK | Client vide, montant 0, échéance antérieure à l'émission : message, `aria-invalid` et contour d'alerte sur le champ, rien ajouté, saisie conservée. Aussi refusés : tout vide, espaces seuls, `-5`, `12,345`, `abc`, `1e3`, `10000000`, émission future, 81/41 caractères envoyés en contournant `maxlength`. Acceptés : `9999999,99`, `1200.5`, `1 200,05 €`, `0,01` (somme exacte `10 002 400,55 €`), balises et émojis affichés tels quels. Double clic sur « Ajouter » : une seule facture. |
+| CA-5 (révisé) | OK | Paiement à J+1 : « La date de paiement ne peut pas être dans le futur. », champ marqué, facture toujours « En retard ». Paiement 60 jours avant aujourd'hui pour une facture émise il y a 42 jours : accepté (« payée le 09/10/2026 »), y compris en réenregistrant depuis le formulaire de modification. Encaissement à la date par défaut (aujourd'hui) : « Encaissée », plus de jours de retard, total en retard `0,00 €`. |
+| CA-6 | OK | Échéance remplacée par J-3 : « En retard », « 3 jours de retard », total `200,00 €`. Suppression : « Annuler » ne supprime rien ; confirmée, la facture sort de la liste et des totaux, et son adresse donne « Page introuvable ». |
+| CA-7 | OK | « En retard » : seules R2, R1 et adresse `?statut=retard` (tient au rechargement). « Encaissées » : P1 seule. « En attente » : A2, A1. « Toutes » : R2, R1, A2, A1, P1. Valeur inconnue : tout. Filtre vide : « Aucune facture dans ce statut. ». |
+| CA-8 | OK | 1000 + 250,25 en attente, 300 + 99,99 en retard, 5000 encaissée : `1 250,25 €` et `399,99 €` sous les quatre filtres. |
+| CA-9 (révisé) | OK | « Rappel courtois » coché par défaut. Objet `Facture F-2026-014 — Camille Roux — rappel d'échéance` et message identiques au modèle de la spec, caractère pour caractère (`1 200,00 €`, « 26 novembre 2026 », signature « Camille Roux »). Ni « Atelier Nord » ni « Objet : » dans les deux zones. « Pensez à joindre la facture. » et la mention « modèle de courrier » visibles. Identique après rechargement. |
+| CA-10 (révisé) | OK | « Relance ferme » : objet et message identiques au modèle, « avec 12 jours de retard ». Échue hier : « avec 1 jour de retard » et conseil « Moins de 8 jours de retard : le rappel courtois suffit en général. » sous le choix du ton (affiché à 7 jours, absent à 8 et 12). « Copier le message » : ce bouton seul affiche « Copié », presse-papiers = message exact sans l'objet. « Copier l'objet » : presse-papiers = objet seul, sans saut de ligne. |
+| CA-11 | OK | Aucun « Relancer » sur les factures en attente, à échéance aujourd'hui ou encaissée. Adresse de relance directe des trois : « Cette facture n'est pas en retard : rien à relancer. », ni zone de texte ni bouton de copie. |
+| CA-12 | OK | Bob : liste vide, totaux `0,00 €` ; adresses de modification et de relance de la facture d'Alice → « Page introuvable », sans aucune donnée d'Alice dans le HTML. Visiteur : `/app`, `/app?statut=retard`, les deux adresses de facture, `/app/abonnement`, `/app/compte` → `/connexion` ; export refusé (HTTP 401). |
+| CA-13 | OK | Trois requêtes de Bob réécrites en vol (son identifiant remplacé par celui d'Alice) : modification et encaissement → « Cette facture est introuvable. », suppression sans effet. Facture d'Alice relue : Client Secret, `777,00 €`, « En retard », 8 jours, non payée. Facture de Bob intacte. |
+| CA-14 | OK | 10 factures dont une encaissée : 11ᵉ refusée (« Le plan gratuit est limité à 10 factures. » avec lien `/app/abonnement`), saisie conservée ; encaisser ne libère pas de place, supprimer en libère une. Paiement simulé → « Pro », 11ᵉ et 12ᵉ ajoutées. Résiliation → « Gratuit », 11 factures visibles, ajout refusé. Deux ajouts simultanés à 9 factures (deux onglets) : 10 au total. |
+| CA-15 (révisé) | OK | `/` sans session : nom, promesse exacte en h1, trois fonctions, quatre limites dont « Ce n'est pas une mise en demeure formelle et il ne remplace pas un conseil juridique. », FAQ « Qui voit mes factures et le nom de mes clients ? » → « Aucun autre utilisateur. … », Gratuit « Jusqu'à 10 factures », Pro « 4 € par mois » et « Factures illimitées ». Les deux boutons mènent à `/inscription`. Ni témoignage ni chiffre inventé ; « Vous seul. » et « acte juridique » ont disparu de l'accueil et des CGU. |
+| Formulaire de modification = valeurs enregistrées | ÉCHEC partiel | 21 scénarios OK : après modification (lien, retour arrière juste après l'enregistrement, `goto`), après « Annuler », après « Retour à mes factures », après retour arrière puis « suivant », après erreur puis abandon (Annuler, retour arrière, rechargement, navigation complète), après encaissement en liste, après modification dans un autre onglet, alternance entre deux factures. ÉCHEC : retour arrière après une navigation complète (défaut 1). |
+| Libellé du montant | OK | « Montant à payer (TTC, ou net si vous êtes en franchise de TVA), en € » sur l'ajout et la modification. |
+| Relance au clavier | OK | Flèches droite/gauche changent le ton et le texte ; ordre de tabulation radio → objet → « Copier l'objet » → message → « Copier le message » ; Entrée et Espace copient le bon texte ; contour de focus de 2 px sur les deux boutons et les deux zones. Les zones sont en lecture seule (frappe sans effet) et nommées « Objet » et « Message ». |
+| 375 px | OK | Aucun débordement sur `/`, `/app` (vide, rempli, erreurs, confirmation de suppression), modification (avec erreur), relance (deux tons, valeurs longues, pendant « Copié »), abonnement, compte, inscription, connexion, pages légales. Les deux boutons de copie (42 et 44 px de haut) et les radios répondent au toucher et copient le bon texte. Voir défaut 2 pour la lisibilité. |
+| Presse-papiers refusé | OK | Écriture rejetée : « Copie impossible : sélectionnez le texte et copiez-le à la main. », pas de « Copié ». |
+| Export et suppression du compte | OK | `mes-donnees.json` : les 2 factures d'Alice (client, numéro, `1200.50`, dates, paiement), rien de Bob, ni mot de passe ni jeton. Suppression refusée sans mot de passe, sans case, ou avec un mauvais mot de passe ; confirmée → accueil, `/app` → connexion, connexion impossible, export 401. Réinscription à la même adresse : aucune facture. |
+| Console du navigateur | OK | Aucune erreur applicative. Deux lignes réseau attendues (400 et 401) lors des mauvais mots de passe saisis exprès. |
+| Code | OK | Ni secret, ni `console.log`, ni donnée factice dans `src/` ; « [À COMPLÉTER] » limité aux pages légales (backlog n° 1) ; `/api/dev/outbox` gardé par `devToolsEnabled()`. |
+
+## Défauts
+
+1. [majeur] Après une navigation complète puis un retour arrière, le formulaire de modification affiche de mauvaises dates, et « Enregistrer » les écrit.
+   - **Reproduire (cas A, sans rien saisir)** : enregistrer une facture (émission J-10, échéance J+20) ; depuis `/app` cliquer « Modifier » ; ne rien toucher ; taper une autre adresse dans la barre du navigateur (testé avec `/cgu` ; un favori ou un autre site dans le même onglet font la même navigation) ; revenir avec le bouton Précédent.
+   - **Attendu** : émission 2026-11-28, échéance 2026-12-28, paiement vide.
+   - **Observé** : client, numéro et montant corrects, mais date d'émission = aujourd'hui (2026-12-08) et date d'échéance vide. Ce sont les valeurs du formulaire d'ajout de `/app`, resté caché dans la page.
+   - **Cas B** : si des dates avaient été tapées, sans les envoyer, dans le formulaire d'ajout avant de cliquer « Modifier », elles apparaissent dans le formulaire de modification. Un clic sur « Enregistrer » sans rien toucher a fait passer la facture de « En attente, échéance 28/12/2026 » à « En retard, échéance 05/12/2026 ».
+   - **Cas C** : page de modification ouverte par son adresse, dates saisies puis abandonnées (émission J-50, échéance J-40, paiement J-1), autre adresse, Précédent : les trois dates abandonnées reviennent alors que le client abandonné, lui, ne revient pas. « Enregistrer » a rendu la facture « Encaissée, payée le 07/12/2026 ».
+   - **Ce qui remet les bonnes valeurs** : recharger la page, ou « Annuler » puis rouvrir.
+   - **Piste, non vérifiée par un correctif** : les trois champs texte portent `autocomplete="off"`, pas les champs de date ; Chromium restaure donc ces derniers à la restauration de l'historique. Le test e2e existant ne joue que des navigations internes. Le formulaire d'ajout de `/app` restaure de la même façon une échéance abandonnée.
+
+2. [mineur] Sur la relance, l'objet et le message ne se lisent pas en entier sans défilement interne.
+   - À 375 px, la zone « Objet » montre « Facture F-2026-014 — Camille F » (243 px visibles sur 576) et la zone « Message » environ 60 % du texte (358 px sur 592).
+   - À 1280 px, la signature du rappel courtois est coupée à mi-hauteur (384 px de texte pour 358 px).
+   - Attendu : lire le texte avant de le copier, sans faire défiler deux zones. La copie, elle, est complète.
+
+3. [mineur] « Copié » s'efface trop tôt après un second clic.
+   - Cliquer « Copier le message », recliquer 1,5 s plus tard : « Copié » disparaît 0,45 s après le second clic au lieu d'environ 2 s (1,99 s mesuré pour un clic unique). Le minuteur du premier clic n'est pas annulé. La copie est correcte.
+
+Défauts du backlog, non aggravés :
+- n° 1 : pages légales en brouillon (« À COMPLÉTER » : 5 dans les CGU, 8 en confidentialité, 8 en mentions légales).
+- n° 2 : « introuvable » répond HTTP 200.
+- n° 3 : libellés des deux radios du ton hauts de 24 px.
+- n° 4 : focus après erreur, non revérifié.
+- n° 5 : `/app/abonnement` sans prix.
+
+## Non couvert
+- Firefox et Safari : seul Chromium est installé. Le défaut 1 tient à la restauration de formulaire du navigateur et peut se comporter autrement ailleurs.
+- Chromium piloté sans interface (dates affichées au format `mm/dd/yyyy` du navigateur de test) : le défaut 1 n'a pas été rejoué à la main dans un Chrome ordinaire. La page est servie en `no-store`.
+- État « Chargement… » de la liste : trop bref pour être observé.
+- Changement de jour à minuit, heure de Paris : non simulable sans modifier l'horloge du serveur ; règle vue seulement par les statuts J-1, J et J+30.
+- Paiement et e-mails réels (Stripe, Resend) : simulés en E2E_MODE ; seul le paiement simulé du socle a été joué.
+- Limitation du nombre de tentatives de connexion, réinitialisation du mot de passe : socle, couverts par le gate mais non rejoués à la main.
+- Lecteur d'écran réel : seuls les rôles, noms accessibles, `role="status"` et `aria-invalid` ont été vérifiés.
+
+Aucun fichier du dépôt modifié ; serveur 3400 arrêté. Scripts, sorties et captures : `/tmp/claude-0/s/604165034838/scratchpad/qa.L4N4/` (captures du défaut 1 : `v1.png`, `v2.png`, `v3.png`).
