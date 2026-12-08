@@ -19,7 +19,7 @@ export function MarkPaid({ id, label, today }: { id: string; label: string; toda
   }
   const errorId = `erreur-paiement-${id}`;
   return (
-    <form action={formAction} noValidate className="grid w-full gap-2">
+    <form action={formAction} autoComplete="off" noValidate className="grid w-full gap-2">
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-wrap items-end gap-2">
         <label className={`${ui.label} min-w-40 flex-1`}>

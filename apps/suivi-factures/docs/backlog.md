@@ -1,4 +1,15 @@
-# Backlog V1.1 — Suivi Factures
+# Backlog — Suivi Factures
+
+**Produit arrêté le 8 décembre 2026, à repositionner avant toute reprise.** Décision de l'humain après le second passage de l'expert facturation (avis « à abandonner ou repositionner », voir `docs/expert.md`) : des offres gratuites couvrent le suivi et la relance manuelle, et la cible « sans logiciel de facturation » se réduit avec l'obligation d'émission électronique de septembre 2027. L'application fonctionne (QA : 15 critères OK) ; seul le défaut majeur du formulaire restauré par le navigateur a été corrigé après la QA. Réutilisables ailleurs : les deux textes de relance et la règle de statut. Rien de ce qui suit n'est à traiter tant que le positionnement n'est pas revu.
+
+## Défauts mineurs de la QA de la reprise (tour 1), non traités
+
+| # | Défaut |
+|---|---|
+| A | Sur la relance, l'objet et le message ne se lisent pas en entier sans défilement interne (375 px surtout). La copie est complète. |
+| B | « Copié » s'efface trop tôt après un second clic (minuteur du premier clic non annulé). |
+
+Points de l'expert au second passage, non traités : deux phrases de la politique de confidentialité qui contredisent la FAQ, mention de la plateforme agréée sur l'accueil, nombre de jours dans le texte ferme, alerte si le paiement précède l'émission, aide sous le champ nom.
 
 ## Défauts mineurs du QA (tour 1), reportés
 

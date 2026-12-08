@@ -35,7 +35,9 @@ export function InvoiceForm({ action, submitLabel, today, id, initial, cancelHre
     state.errors[field] ? { "aria-invalid": true, "aria-describedby": `erreur-${field}` } : {};
 
   return (
-    <form action={formAction} data-ready={hydrated} noValidate className={`${ui.card} grid gap-3`}>
+    // autoComplete="off" sur le formulaire : après une sortie complète de l'app puis un retour arrière, le navigateur
+    // ne restaure pas d'anciennes saisies (ni celles d'un autre formulaire de la page) à la place des valeurs enregistrées.
+    <form action={formAction} autoComplete="off" data-ready={hydrated} noValidate className={`${ui.card} grid gap-3`}>
       {id && <input type="hidden" name="id" value={id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1">

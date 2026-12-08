@@ -408,3 +408,38 @@ test("une saisie abandonnée par retour arrière, ou refusée puis annulée, ne 
   await expect(champ(page, "Prix de sortie")).toHaveValue("110");
   await expect(erreur(page, "exitPrice")).toHaveCount(0);
 });
+
+test("après une sortie complète de l'app puis un retour arrière, le formulaire de modification montre les valeurs enregistrées", async ({ page }) => {
+  await signUp(page, "Xavier");
+  await addTrade(page, { pair: "XX/EUR", date: "2026-01-15" });
+  // Une saisie laissée dans le formulaire d'ajout ne doit pas se retrouver dans le formulaire de modification.
+  await champ(page, "Date de clôture").fill("2026-02-02");
+  await champ(page, "Sens de la position").selectOption("vente");
+  await page.getByRole("link", { name: "Modifier XX/EUR" }).click();
+  await expect(page).toHaveURL(/\/app\/trades\//);
+  await formReady(page);
+  const enregistrees = async () => {
+    await expect(champ(page, "Paire")).toHaveValue("XX/EUR");
+    await expect(champ(page, "Sens de la position")).toHaveValue("achat");
+    await expect(champ(page, "Prix de sortie")).toHaveValue("110");
+    await expect(champ(page, "Date de clôture")).toHaveValue("2026-01-15");
+    await expect(champ(page, "Erreur commise")).toHaveValue("aucune");
+  };
+  await enregistrees();
+
+  // Navigation complète (adresse tapée, favori, autre site), puis bouton Précédent : le navigateur restaure la page.
+  await page.goto("about:blank");
+  await page.goBack();
+  await formReady(page);
+  await enregistrees();
+
+  // Même chose après une saisie abandonnée.
+  await champ(page, "Date de clôture").fill("2026-03-03");
+  await champ(page, "Sens de la position").selectOption("vente");
+  await champ(page, "Erreur commise").selectOption({ index: 1 });
+  await champ(page, "Prix de sortie").fill("999");
+  await page.goto("about:blank");
+  await page.goBack();
+  await formReady(page);
+  await enregistrees();
+});

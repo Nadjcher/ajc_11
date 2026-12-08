@@ -47,7 +47,9 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
   );
 
   return (
-    <form action={formAction} data-ready={hydrated} noValidate className="grid gap-3 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel">
+    // autoComplete="off" sur le formulaire : après une sortie complète de l'app puis un retour arrière, le navigateur
+    // ne restaure pas d'anciennes saisies (ni celles d'un autre formulaire de la page) à la place des valeurs enregistrées.
+    <form action={formAction} autoComplete="off" data-ready={hydrated} noValidate className="grid gap-3 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel">
       {id && <input type="hidden" name="id" value={id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1">

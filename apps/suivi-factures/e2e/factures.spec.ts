@@ -492,3 +492,37 @@ test("une saisie abandonnée dans le formulaire de modification ne revient pas �
   await expect(champ(page, "Montant")).toHaveValue("200,00");
   await expect(erreur(page, "amount")).toHaveCount(0);
 });
+
+test("après une sortie complète de l'app puis un retour arrière, le formulaire de modification montre les valeurs enregistrées", async ({ page }) => {
+  await signUp(page, "Xavier");
+  await addInvoice(page, { number: "F-RETOUR", amount: "200", issued: day(-10), due: day(20) });
+  // Une saisie laissée dans le formulaire d'ajout ne doit pas se retrouver dans le formulaire de modification.
+  await champ(page, /Date d'échéance/).fill(day(-3));
+  await page.getByRole("link", { name: "Modifier la facture F-RETOUR" }).click();
+  await expect(page).toHaveURL(/\/app\/factures\/[0-9a-f-]{36}$/);
+  await formReady(page);
+  const enregistrees = async () => {
+    await expect(champ(page, "Client")).toHaveValue("Atelier Nord");
+    await expect(champ(page, "Montant")).toHaveValue("200,00");
+    await expect(champ(page, /Date d'émission/)).toHaveValue(day(-10));
+    await expect(champ(page, /Date d'échéance/)).toHaveValue(day(20));
+    await expect(champ(page, /Date de paiement/)).toHaveValue("");
+  };
+  await enregistrees();
+
+  // Navigation complète (adresse tapée, favori, autre site), puis bouton Précédent : le navigateur restaure la page.
+  await page.goto("about:blank");
+  await page.goBack();
+  await formReady(page);
+  await enregistrees();
+
+  // Même chose après une saisie abandonnée.
+  await champ(page, /Date d'émission/).fill(day(-50));
+  await champ(page, /Date d'échéance/).fill(day(-40));
+  await champ(page, /Date de paiement/).fill(day(-1));
+  await champ(page, "Client").fill("Abandonné");
+  await page.goto("about:blank");
+  await page.goBack();
+  await formReady(page);
+  await enregistrees();
+});
