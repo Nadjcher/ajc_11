@@ -18,3 +18,14 @@ Corrigé après le tour 3 de la passe apparence, sans nouvelle passe QA : sur l'
 ## Trouvé pendant le build de Suivi Factures (8 décembre 2026)
 
 Défaut confirmé par un test navigateur, non corrigé : rouvrir un trade que l'on vient de modifier affiche l'ancienne valeur dans le formulaire (prix de sortie passé de 110 à 150, le formulaire rouvert montre 110 ; la liste, elle, est juste). Enregistrer sans regarder réécrirait donc l'ancienne valeur. Cause : le navigateur garde le formulaire de la visite précédente. Correction connue (appliquée dans Suivi Factures) : donner au formulaire une clé qui dépend des données du trade, et ajouter le test « modifier deux fois ».
+
+## Écartés de la révision après relecture de l'expert crypto (8 décembre 2026)
+
+Décision de l'humain, raisons à l'appui. Le détail est dans `docs/expert.md`.
+
+| Point de l'expert | Raison du report |
+|---|---|
+| Élargir la liste d'erreurs (peur de rater le mouvement, revanche, sortie trop tôt, pas de stop ou stop déplacé) | Trop de catégories dès la première version ralentiraient la saisie après un trade. À enrichir après retours d'utilisateurs. |
+| Afficher « 5 € TTC par mois » ou la mention de franchise de TVA | Dépend de la structure juridique et du régime de TVA réels. Libellé prudent conservé jusqu'à validation par un juriste. |
+| Plafond gratuit de 20 trades face à un concurrent gratuit sans plafond | Choix produit assumé : conservé pour mesurer l'usage et la conversion, à revoir seulement si les retours montrent qu'il bloque trop tôt. |
+
