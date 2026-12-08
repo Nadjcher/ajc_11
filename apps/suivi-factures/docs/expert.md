@@ -194,3 +194,157 @@ Cordialement,
 - [Engie — cycle de vie de la facture](https://www.engie.com/app/uploads/2026/06/Reforme-eInvoicing-Cycle-de-vie-de-la-facture.pdf)
 - [Econostrum — réforme non reportée](https://econostrum.info/facturation-electronique-eforme-pas-reportee/)
 - [Sage — échéances 2027 pour les TPE](https://www.sage.com/fr-fr/blog/facturation-electronique-apres-reception-emission-e-reporting/)
+
+---
+
+# Expert facturation et recouvrement amiable pour indépendants — suivi-factures — mode app (second passage) — 8 décembre 2026
+Avis : À ABANDONNER OU REPOSITIONNER
+
+Cet avis porte sur le positionnement, pas sur la reprise : les sept corrections appliquées sont justes et il ne reste aucune erreur métier « indispensable » dans ce que l'app dit et calcule. Lecture seule, aucun fichier modifié, rien exécuté.
+
+## Verdict
+Un freelance peut désormais envoyer les deux relances telles quelles, et la règle de statut, les libellés et les avertissements sont exacts. Il ne paiera pas pour autant 4 € par mois : Henrri offre gratuitement le suivi des paiements et la relance manuelle en plus de l'émission conforme, et Indy offre le suivi automatique des paiements. Le client du brief (« sans logiciel de facturation », facture Word ou Google Docs) cesse d'exister en B2B français au 1er septembre 2027, calendrier toujours en vigueur au 4 décembre 2026 après le rejet des assouplissements au Sénat le 28 novembre.
+
+## Erreurs métier
+
+### Corrections appliquées, relues dans le code
+
+Toutes sont justes :
+
+- **Libellé du montant (2.1)** : « Montant à payer (TTC, ou net si vous êtes en franchise de TVA), en € » (`InvoiceForm.tsx`).
+- **Relances (§3, 2.10)** : `reminder.ts` reprend les deux modèles au mot près, objet et corps séparés, sans nom de client, sans pénalités ni indemnité de 40 €.
+- **Copie séparée et pièce jointe** : deux boutons, « Pensez à joindre la facture. » sous le message (`Reminder.tsx`).
+- **Avertissement (2.2)** : texte identique sur l'écran de relance, l'accueil et les CGU 1 bis.
+- **FAQ (2.3)** : « Aucun autre utilisateur… » (`page.tsx`).
+- **Paiement avant émission (2.7)** : seul « pas dans le futur » subsiste (`input.ts`, `checkPaidOn`).
+- **Conseil sous 8 jours (2.8)** : affiché sous le choix du ton (`SHORT_DELAY_DAYS = 8`).
+
+### Ce qui reste ou que la reprise a fait apparaître
+
+Aucun point n'est indispensable.
+
+1. **[utile] La politique de confidentialité contredit la FAQ corrigée** — `src/app/confidentialite/page.tsx`.
+   - Elle dit encore « Elles ne sont visibles que de vous » et, pour le nom des clients, « n'est communiqué à personne », alors que la même page liste hébergeur et base de données. C'est l'erreur 2.3, restée dans le texte légal.
+   - Correction 1 : « Aucun autre utilisateur n'y a accès. »
+   - Correction 2 : « il n'est communiqué à aucun tiers autre que les prestataires techniques listés ci-dessous ».
+   - À inclure dans la relecture du juriste (2.6).
+
+2. **[utile] L'étape 1 de l'accueil va devenir un conseil non conforme** — `src/app/page.tsx`, `steps[0]` et la FAQ « J'ai déjà un logiciel de facturation ».
+   - « Vous émettez votre facture comme d'habitude, avec votre outil ou votre modèle » est exact aujourd'hui pour une micro-entreprise ou une PME.
+   - Ce sera faux pour toute facture à une entreprise française à compter du 1er septembre 2027 (émission obligatoire par plateforme agréée ; LegalVision, 24 novembre 2026 ; Pennylane, mis à jour le 9 novembre 2026).
+   - Tant que le produit garde cette cible, ajouter aux limites : « Il ne remplace pas la plateforme agréée par laquelle vos factures aux entreprises françaises devront être émises à partir du 1er septembre 2027. »
+
+3. **[détail] Le nombre de jours du texte ferme reste daté du jour de la copie** — `reminder.ts`.
+   - « À ce jour » ne corrige pas le chiffre : copié le soir et envoyé le lendemain, « 12 jours » est faux d'un jour. Ma réécriture du premier passage avait gardé ce défaut.
+   - Correction : « La facture [numéro], d'un montant de [montant], était payable le [échéance]. À ce jour, elle reste impayée. Vous la trouverez de nouveau en pièce jointe. » Le retard se déduit de l'échéance, déjà citée deux fois.
+
+4. **[détail] Date de paiement sans garde-fou de vraisemblance** — `input.ts`.
+   - La suppression du contrôle est juste. Il ne reste que « pas dans le futur » et « pas avant 2000 » : une faute d'année (2025 pour 2026) passe sans bruit et fausserait le futur « payée avec N jours de retard ».
+   - Correction non bloquante, à faire avec ce point V1.1 : si le paiement précède l'émission, afficher « Paiement antérieur à l'émission de la facture : vérifiez la date s'il ne s'agit pas d'un paiement à la commande. »
+
+5. **[détail] Le nom en objet et en signature est celui du compte.**
+   - Un freelance inscrit sous son seul prénom ou un pseudonyme signera ainsi, alors que la comptabilité fournisseurs cherche le nom porté sur la facture.
+   - Correction : sous le champ nom à l'inscription, « Tel qu'il figure sur vos factures : il signe vos relances. »
+
+6. **[détail] `docs/qa.md` décrit l'état d'avant reprise** (« pas un acte juridique », refus du paiement avant émission, « en retard de 12 jours » dans l'objet). À régénérer ; un passage QA est en cours.
+
+### Points reportés : je maintiens ou non
+
+- **2.4 Prix HT / TTC / franchise** : maintenu. Indispensable avant d'encaisser le premier abonnement, pas avant une démonstration gratuite.
+- **2.5 CGU consommateur** : maintenu, au juriste.
+- **2.6 Sous-traitance RGPD** : maintenu, au juriste, avec le point 1 ci-dessus.
+- **2.11 « Reste à encaisser »** : maintenu comme utile. C'est le chiffre que promet le titre « qui vous doit de l'argent ».
+- **2.12 « Dès qu'elle passe en retard »** : maintenu, détail.
+- **Points V1.1** : maintenus comme utiles, mais à ne pas construire avant d'avoir tranché le positionnement.
+- **Positionnement** : maintenu et durci, voir « Marché et prix ».
+
+## Ce que le produit fait produire à l'utilisateur
+
+Exemple du QA (Camille Roux, F-2026-014, 1 200 €, échue le 26 novembre 2026).
+
+**Rappel courtois** : envoyable tel quel. L'objet « Facture F-2026-014 — Camille Roux — rappel d'échéance » se trie par fournisseur, une seule atténuation subsiste et la question obtient une date.
+
+**Relance ferme** : envoyable tel quel. Elle donne un délai (« sous huit jours »), pose la question sur le blocage et n'impose pas de moyen de paiement.
+- « De nouveau en pièce jointe » reste exact si c'est le premier message, la facture ayant déjà été transmise.
+- Aucun risque face à un client particulier : ni pénalités ni indemnité de 40 €, laquelle ne vise que les professionnels (Service-Public F31808).
+- Seule retouche : le point 3.
+
+**Absence du nom du client** : sans inconvénient. Le rappel affiché au-dessus du texte dit à qui écrire, et « Bonjour, » seul est l'usage quand on écrit à une adresse de comptabilité.
+
+**Avertissement** : « pas une mise en demeure formelle » est la bonne formule. Le texte ferme, avec délai, pourrait être retenu comme interpellation suffisante au sens de l'article 1344 du code civil (cité de mémoire, Légifrance inaccessible) ; cela joue en faveur de l'utilisateur et l'écran ne promet plus le contraire.
+
+**Conseil sous 8 jours** : suffit à éviter la relance ferme à J+1 ou un dimanche.
+
+## Ce qui manque
+
+**Avant de montrer l'outil à de vrais freelances, sans paiement**
+- Rien de bloquant côté métier.
+- Corriger les deux phrases de la politique de confidentialité (point 1).
+- Dire aux testeurs que les pages légales sont en brouillon.
+- Laisser le plan Pro inactif : le prix n'a pas de libellé fiscal et les CGU ne sont pas tranchées.
+
+**Avant d'encaisser un euro**
+- 2.4, 2.5, 2.6 et les champs `[À COMPLÉTER]`.
+- Le prix affiché sur `/app/abonnement`, là où l'on s'engage.
+- La mention sur la plateforme agréée (point 2).
+
+**Utile plus tard, si le produit est poursuivi** : la liste V1.1 du premier rapport, inchangée, avec en tête la date de dernière relance et l'import.
+
+**Hors sujet** : inchangé (pénalités calculées, mise en demeure, envoi d'e-mails, banque, émission).
+
+## Marché et prix
+
+**Calendrier de la facturation électronique au 8 décembre 2026**
+- Réception obligatoire pour toutes les entreprises depuis le 1er septembre 2026 ; émission et e-reporting au 1er septembre 2027 pour PME et micro-entreprises (Pennylane, mis à jour le 9 novembre 2026 ; LegalVision, 24 novembre 2026).
+- Le 3 novembre 2026, l'Assemblée a adopté l'amendement I-3426 au PLF 2027 (101 voix contre 74), qui exonérait micro-entreprises, PME et exploitants agricoles. Il est tombé le 4 novembre avec le rejet de la première partie du budget (Solutions Numériques, 4-5 novembre ; LegalVision).
+- Le 28 novembre, le Sénat a rejeté les amendements d'allègement : seuils de 150 ou 250 € par facture, de 85 000 ou 150 000 € de chiffre d'affaires (Économie Matin, 4 décembre 2026).
+- Le Gouvernement s'est opposé à l'exonération (LegalVision).
+- Le budget n'est pas définitivement adopté. Un résultat de recherche annonce le vote solennel au Sénat le 9 décembre puis une commission mixte paritaire mi-décembre ; je n'ai pas vérifié ces dates sur une page.
+- Conclusion : calendrier maintenu, avec un risque politique réel mais minoritaire de report. À revérifier après la commission mixte paritaire.
+- Les micro-entrepreneurs en franchise de TVA sont dans le champ : assujettis qui ne collectent pas la TVA. Des amendements adoptés à l'Assemblée, encore soumis à la navette selon l'article, visaient à dispenser leurs clients de la réception, ce qui confirme qu'ils sont visés par le droit actuel (Legifiscal, 5 novembre 2026).
+
+**Une niche que je surestimais au premier passage**
+- Les ventes aux particuliers et à l'étranger relèvent de l'e-reporting, données de paiement comprises, à la même date (Journal du Net, 3 novembre 2026, auteur lié à un éditeur de plateforme ; Legifiscal).
+- Ces freelances auront donc eux aussi une plateforme qui connaît leurs encaissements. Des « trois niches » du premier rapport, il ne reste que « ma plateforme relance mal ».
+
+**Offres gratuites relues aujourd'hui sur les sites des éditeurs**
+- **Henrri** : plan gratuit avec émission et réception de factures électroniques via une plateforme agréée partenaire, suivi des paiements et relance manuelle des impayés ; la relance automatique est dans le plan payant. C'est le périmètre exact de Suivi Factures, émission conforme en plus, à 0 €.
+- **Indy Essentiel** : 0 €, devis et factures illimités, facturation électronique, suivi automatique des paiements. Relances automatiques à partir de Plus, 9 € HT par mois en annuel ou 12 € en mensuel (grille « sociétés » ; grille micro non lue).
+- **Abby Basique** : 0 €, devis et factures illimités, facturation électronique. Relances automatiques à partir de Plus, 15 € HT. La page ne dit rien du suivi des paiements en gratuit.
+- **Qonto Facturation** : « gratuit et illimité, avec ou sans compte pro », plateforme agréée, statuts envoyée / acceptée / payée et relances automatiques annoncés. La page ne dit pas si ces deux fonctions sont dans le gratuit sans compte.
+
+**Conséquence**
+- Le marché donne le suivi et la relance manuelle, et vend l'automatisation entre 9 et 15 € HT. Suivi Factures vend 4 € ce que Henrri donne, sans émettre la facture et en demandant une ressaisie.
+- L'hypothèse à risque n° 3 du brief (« le suivi seul vaut un abonnement ») est tranchée : non.
+- L'hypothèse n° 1 (« au moins quatre freelances sur dix sans outil ») a moins de neuf mois de validité légale en B2B.
+- Le plafond de 10 factures reste contournable par suppression. C'est sans importance tant que personne n'a de raison de payer.
+
+**Faut-il poursuivre : non, pas tel que positionné.** Ne financez ni juriste, ni Stripe réel, ni V1.1 sur ce positionnement. Trois issues, de la moins coûteuse à la plus coûteuse :
+
+1. **Arrêter ici.** Les textes de relance et la règle de statut sont réutilisables.
+2. **Test à coût nul.** Montrer l'app telle quelle, plan Pro inactif, à dix freelances. Critère d'arrêt : moins de quatre sans outil de facturation, ou aucun qui revienne après trois semaines. Je m'attends à un échec, mais c'est le test que prévoit le brief.
+3. **Repositionner.** Un outil de relance gratuit, sans registre saisi à la main, alimenté par import depuis la plateforme agréée de l'utilisateur. Sa valeur : la qualité des textes, l'historique des relances, le délai moyen par client, et un troisième texte « client professionnel » rappelant pénalités et indemnité de 40 €. La disposition à payer n'est pas démontrée : les plateformes vendent déjà la relance automatique.
+
+## Non vérifié
+- Le texte final du PLF 2027 : le vote solennel et la commission mixte paritaire ne sont pas passés à la date des sources (4 décembre 2026).
+- Les pages officielles : impots.gouv.fr (« Je passe à la facturation électronique ») et Légifrance ont renvoyé une erreur 403. Le calendrier et l'inclusion des micro-entrepreneurs en franchise reposent sur des sources secondaires concordantes et sur la fiche Service-Public F31808, qui donne septembre 2027 pour PME et micro-entreprises.
+- Articles 1344 du code civil et 28 du RGPD : cités de mémoire.
+- Le contenu exact des paliers gratuits d'Abby (suivi des paiements) et de Qonto sans compte (relances) ; la grille Indy propre aux micro-entrepreneurs ; Tiime, Freebe et Shine, non consultés.
+- Les quatre statuts obligatoires du cycle de vie (dont « encaissée ») : non relus aujourd'hui, sources du premier passage.
+- Le rendu réel à l'écran : jugé sur le code, sans lancer l'application.
+- Relèvent d'un juriste : rétractation et médiation pour des abonnés professionnels (2.5), clause de sous-traitance (2.6), responsabilité, transferts hors UE, et la portée d'une relance avec délai au regard de la mise en demeure.
+
+## Sources
+- [LegalVision — Facturation électronique pour les TPE-PME : un calendrier sous tension (24 novembre 2026)](https://www.legalvision.fr/cabinet-formalites-juridiques/tribune-juridique/facturation-electronique-pme-calendrier-2027/)
+- [Économie Matin — rejet des assouplissements au Sénat (4 décembre 2026)](https://www.economiematin.fr/?p=246050)
+- [Solutions Numériques — amendement I-3426 adopté puis tombé (4-5 novembre 2026)](https://www.solutions-numeriques.com/facture-electronique-gel-de-la-reforme-pour-les-tpe-et-les-pme/)
+- [Legifiscal — amendements au PLF 2027 sur les assujettis en franchise (5 novembre 2026)](https://www.legifiscal.fr/actualites-fiscales/4720-plf-2027-amendement-supprimerait-obligation-facturation-electronique-micro-entrepreneurs-assujettis.html)
+- [Pennylane — dates clés et calendrier (mis à jour le 9 novembre 2026)](https://www.pennylane.com/fr/fiches-pratiques/facture-electronique/facturation-electronique-dates-cles-et-calendrier)
+- [Journal du Net — ce que les auto-entrepreneurs devront faire en septembre 2027 (3 novembre 2026)](https://www.journaldunet.com/fintech/1557199-facture-electronique-ce-que-les-auto-entrepreneurs-devront-vraiment-faire-en-septembre-2027/)
+- [Service-Public Entreprendre F31808 — mentions de facture, échéance 2027 pour PME et micro-entreprises](https://entreprendre.service-public.gouv.fr/vosdroits/F31808)
+- [Service-Public Entreprendre F23211 — pénalités dès le lendemain de l'échéance, indemnité de 40 € (vérifiée le 7 août 2026)](https://entreprendre.service-public.gouv.fr/vosdroits/F23211)
+- [impots.gouv.fr — facturation électronique et plateformes agréées (sans calendrier par taille)](https://www.impots.gouv.fr/facturation-electronique-et-plateformes-agreees)
+- [Henrri — tarifs](https://www.henrri.com/tarifs/)
+- [Indy — tarifs](https://www.indy.fr/tarifs/)
+- [Abby — tarifs](https://abby.fr/tarifs)
+- [Qonto — facturation pour freelances](https://qonto.com/fr/invoicing/freelance)
