@@ -1,4 +1,4 @@
-Statut : brouillon
+Statut : validé
 
 # Suivi Factures — brief
 ## Client
