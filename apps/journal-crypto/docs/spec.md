@@ -1,4 +1,4 @@
-Statut : brouillon
+Statut : validé
 
 # Journal Crypto — spec
 
@@ -10,7 +10,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
 
 **Voir son bilan.** Depuis `/app`, il ouvre « Bilan ». Il voit son résultat total, son taux de réussite, son gain moyen, sa perte moyenne, puis ce que chaque type d'erreur lui a rapporté ou coûté.
 
-**Plan gratuit et abonnement.** Au 21ᵉ trade, l'ajout est refusé avec un message qui renvoie vers la page d'abonnement (celle du socle). Une fois abonné, il peut ajouter sans limite. S'il résilie, ses trades restent ; il ne peut plus en ajouter tant qu'il en a 20 ou plus.
+**Plan gratuit et abonnement.** Au 21ᵉ trade, l'ajout est refusé avec un message qui renvoie vers la page d'abonnement (celle du socle). Une fois abonné, il peut ajouter sans limite. S'il résilie, ses trades restent ; il ne peut plus en ajouter tant qu'il en a 20 ou plus. La limite compte les trades existants, pas ceux qui ont été créés un jour : supprimer un trade libère une place.
 
 ## Règles de calcul
 
@@ -29,6 +29,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
 - On peut : ajouter un trade, ouvrir un trade pour le modifier, supprimer un trade (avec confirmation).
 - Vide : « Aucun trade pour l'instant. Notez le premier ci-dessus. »
 - Chargement : « Chargement… » à la place de la liste.
+- Les libellés des prix sont « Prix d'entrée » et « Prix de sortie », sans symbole de monnaie : l'utilisateur saisit dans son unité de compte habituelle.
 - Erreur : chaque champ invalide affiche son message sous le formulaire, la saisie est conservée ; limite du plan gratuit atteinte : message avec lien vers `/app/abonnement`.
 
 **`/app/trades/<id>` — Modifier un trade**
@@ -77,7 +78,7 @@ Lecture et écriture : uniquement par le propriétaire du trade. Aucune donnée 
 - CA-9 : Étant donné un utilisateur sans trade, quand il ouvre `/app/bilan`, alors il voit « Notez au moins un trade pour voir votre bilan ».
 - CA-10 : Étant donné trois trades de résultats +20, −10 et +30, quand il ouvre le bilan, alors il voit 3 trades, résultat total `+40,00`, taux de réussite `67 %`, gain moyen `+25,00`, perte moyenne `−10,00`.
 - CA-11 : Étant donné un trade à −10 noté « pas de plan », un trade à −5 noté « pas de plan » et un trade à +20 sans erreur, quand il ouvre le bilan, alors la ligne « Pas de plan » affiche 2 trades et `−15,00`, et la ligne « Sans erreur notée » affiche 1 trade et `+20,00`.
-- CA-12 : Étant donné un utilisateur au plan gratuit avec 20 trades, quand il tente d'en ajouter un 21ᵉ, alors l'ajout est refusé avec un message mentionnant la limite de 20 trades et un lien vers l'abonnement, et la liste compte toujours 20 trades.
+- CA-12 : Étant donné un utilisateur au plan gratuit avec 20 trades, quand il tente d'en ajouter un 21ᵉ, alors l'ajout est refusé avec un message mentionnant la limite de 20 trades et un lien vers l'abonnement, et la liste compte toujours 20 trades ; quand il supprime alors un trade puis en ajoute un nouveau, alors l'ajout est accepté et la liste compte 20 trades.
 - CA-13 : Étant donné cet utilisateur, quand il passe au plan Pro (paiement simulé), alors il peut ajouter le 21ᵉ trade ; quand il résilie ensuite, alors ses 21 trades restent visibles et un nouvel ajout est refusé.
 - CA-14 : Étant donné un visiteur non connecté, quand il ouvre `/app`, `/app/bilan` ou l'adresse d'un trade, alors il est renvoyé vers la page de connexion.
 
