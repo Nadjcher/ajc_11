@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { checkDb, createLocalDb, type Db } from "@/db";
-import { account, session, user } from "@/db/schema";
+import { account, session, trades, user, verification } from "@/db/schema";
 import { clearOutbox, outboxMailer, readOutbox } from "@/lib/mail/outbox";
+import { TERMS_VERSION } from "@/legal/config";
 import { createAuth } from "./auth";
+import { authThrottle } from "@/db/auth-schema";
 import { MAX_ATTEMPTS, MAX_MAILS, tooManyAttempts, WINDOW_MINUTES } from "./throttle";
 
 const ORIGIN = "http://localhost:3000";
@@ -12,11 +14,13 @@ const PASSWORD = "mot-de-passe-solide-42";
 let db: Db;
 let auth: ReturnType<typeof createAuth>;
 let ip = 0;
+/** Ce que fait l'app avant de supprimer un compte (résilier l'abonnement) ; remplaçable par un échec. */
+let beforeDelete: (userId: string) => Promise<void> = async () => {};
 const pending: Promise<void>[] = [];
 
 beforeAll(async () => {
   db = await createLocalDb();
-  auth = createAuth(db, { baseURL: ORIGIN, secret: "x".repeat(40), mailer: outboxMailer(), defer: (work) => pending.push(work) });
+  auth = createAuth(db, { baseURL: ORIGIN, secret: "x".repeat(40), mailer: outboxMailer(), defer: (work) => pending.push(work), beforeDeleteUser: (id) => beforeDelete(id) });
 });
 beforeEach(clearOutbox);
 
@@ -26,7 +30,8 @@ async function call(method: "GET" | "POST", path: string, body?: unknown, header
     new Request(path.startsWith("http") ? path : `${ORIGIN}/api/auth${path}`, {
       method,
       headers: { "content-type": "application/json", origin: ORIGIN, "x-forwarded-for": `10.0.${Math.floor(++ip / 250)}.${ip % 250}`, ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // Une inscription normale accepte les conditions en vigueur ; les tests de refus passent leur propre valeur.
+      body: body === undefined ? undefined : JSON.stringify(path === "/sign-up/email" ? { acceptedTerms: TERMS_VERSION, ...(body as object) } : body),
     }),
   );
   await Promise.all(pending.splice(0));
@@ -250,5 +255,179 @@ describe("compteur par compte", () => {
     const at = new Date("2031-01-01T00:00:00Z");
     for (let i = 0; i < MAX_ATTEMPTS; i++) await tooManyAttempts(db, "Casse@Test.local", at);
     expect(await tooManyAttempts(db, "  casse@test.LOCAL ", at)).toBe(true);
+  });
+});
+
+describe("acceptation des conditions générales", () => {
+  test.each([
+    ["absente", undefined],
+    ["vide", ""],
+    ["d'une ancienne version", "2020-01"],
+    ["d'un type inattendu", true],
+  ])("inscription refusée si l'acceptation est %s, que l'adresse soit déjà prise ou non", async (_label, termsVersion) => {
+    await signUpVerified("Kara", `kara-${String(termsVersion)}@test.local`);
+    clearOutbox();
+    const taken = await post("/sign-up/email", { name: "X", email: `kara-${String(termsVersion)}@test.local`, password: PASSWORD, acceptedTerms: termsVersion });
+    const free = await post("/sign-up/email", { name: "X", email: `libre-${String(termsVersion)}@test.local`, password: PASSWORD, acceptedTerms: termsVersion });
+    expect(taken.status).toBe(400);
+    expect(free.status).toBe(400);
+    expect(await taken.json()).toEqual(await free.json());
+    expect(await db.select().from(user).where(eq(user.email, `libre-${String(termsVersion)}@test.local`))).toHaveLength(0);
+    expect(readOutbox(`kara-${String(termsVersion)}@test.local`)).toEqual([]);
+  });
+
+  test("la preuve est écrite par le serveur : version en vigueur et heure du serveur, quoi qu'envoie le client", async () => {
+    const before = Date.now();
+    // Une inscription qui tente d'écrire elle-même la preuve est refusée, sans créer de compte.
+    for (const forged of [{ termsAcceptedAt: "1999-01-01T00:00:00Z" }, { termsVersion: "1999-01" }]) {
+      const response = await post("/sign-up/email", { name: "Léo", email: "leo@test.local", password: PASSWORD, ...forged });
+      expect(response.status).toBe(400);
+    }
+    expect(await db.select().from(user).where(eq(user.email, "leo@test.local"))).toHaveLength(0);
+
+    await signUpVerified("Mia", "mia@test.local");
+    const [mia] = await db.select().from(user).where(eq(user.email, "mia@test.local"));
+    expect(mia.termsVersion).toBe(TERMS_VERSION);
+    expect(mia.termsAcceptedAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(mia.termsAcceptedAt!.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+});
+
+describe("la preuve d'acceptation ne peut pas être modifiée après coup", () => {
+  test("ni la version ni la date ne se changent ou s'effacent par la mise à jour du profil", async () => {
+    await signUpVerified("Nour", "nour@test.local");
+    const signIn = await post("/sign-in/email", { email: "nour@test.local", password: PASSWORD });
+    const cookie = signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const proof = async () => {
+      const [row] = await db.select().from(user).where(eq(user.email, "nour@test.local"));
+      return { version: row.termsVersion, at: row.termsAcceptedAt?.getTime(), name: row.name };
+    };
+    const original = await proof();
+    expect(original.version).toBe(TERMS_VERSION);
+
+    for (const forged of [
+      { termsVersion: "FORGÉ-1999" }, { termsVersion: null }, { termsVersion: "" },
+      { termsAcceptedAt: "1999-01-01T00:00:00Z" }, { termsAcceptedAt: null },
+      { name: "Nour bis", termsVersion: "FORGÉ-1999" },
+    ]) {
+      const response = await post("/update-user", forged, { cookie });
+      expect(response.status, JSON.stringify(forged)).toBe(400);
+      expect(await proof()).toEqual(original);
+    }
+    // La mise à jour du profil elle-même fonctionne : le refus vient bien des champs protégés.
+    expect((await post("/update-user", { name: "Nour bis" }, { cookie })).status).toBe(200);
+    expect(await proof()).toEqual({ ...original, name: "Nour bis" });
+  });
+});
+
+describe("suppression du compte", () => {
+  /** Inscrit, confirme, et renvoie le cookie de session. */
+  async function signedIn(name: string, email: string) {
+    await signUpVerified(name, email);
+    const response = await post("/sign-in/email", { email, password: PASSWORD });
+    const cookie = response.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const [row] = await db.select().from(user).where(eq(user.email, email));
+    return { cookie, id: row.id };
+  }
+  const remove = (cookie: string, body: unknown) => post("/delete-user", body, { cookie });
+  const exists = async (id: string) => (await db.select().from(user).where(eq(user.id, id))).length === 1;
+
+  test("sans session : refusée", async () => {
+    expect((await remove("", { password: PASSWORD })).status).toBe(401);
+  });
+
+  test("sans mot de passe, même avec une session toute récente : refusée", async () => {
+    const nina = await signedIn("Nina", "nina@test.local");
+    expect((await remove(nina.cookie, {})).status).toBe(400);
+    expect((await remove(nina.cookie, { password: "" })).status).toBe(400);
+    expect((await remove(nina.cookie, { token: "jeton" })).status).toBe(400);
+    expect((await remove(nina.cookie, { password: PASSWORD, token: "jeton" })).status).toBe(400);
+    expect(await exists(nina.id)).toBe(true);
+  });
+
+  test("mauvais mot de passe : refusée, le compte est intact", async () => {
+    const otto = await signedIn("Otto", "otto@test.local");
+    expect((await remove(otto.cookie, { password: "pas-le-bon-mot-de-passe" })).status).toBe(400);
+    expect(await exists(otto.id)).toBe(true);
+  });
+
+  test("bon mot de passe : le compte, ses sessions, ses données et ses jetons disparaissent", async () => {
+    const paul = await signedIn("Paul", "paul@test.local");
+    const quin = await signedIn("Quin", "quin@test.local");
+    const trade = { pair: "BTC/USDT", side: "achat", entryPrice: "100", exitPrice: "110", quantity: "1", tradedOn: "2026-12-01" };
+    await db.insert(trades).values([{ ...trade, userId: paul.id }, { ...trade, userId: quin.id }]);
+    await post("/request-password-reset", { email: "paul@test.local", redirectTo: "/reinitialisation" });
+    expect(await db.select().from(verification).where(eq(verification.value, paul.id))).not.toHaveLength(0);
+
+    expect((await remove(paul.cookie, { password: PASSWORD })).status).toBe(200);
+
+    expect(await exists(paul.id)).toBe(false);
+    expect(await db.select().from(session).where(eq(session.userId, paul.id))).toHaveLength(0);
+    expect(await db.select().from(account).where(eq(account.userId, paul.id))).toHaveLength(0);
+    expect(await db.select().from(trades).where(eq(trades.userId, paul.id))).toHaveLength(0);
+    expect(await db.select().from(verification).where(eq(verification.value, paul.id))).toHaveLength(0);
+    // L'ancienne session ne vaut plus rien, et on ne peut plus se connecter.
+    expect(await (await call("GET", "/get-session", undefined, { cookie: paul.cookie })).json()).toBeNull();
+    expect((await post("/sign-in/email", { email: "paul@test.local", password: PASSWORD })).status).toBe(401);
+    // Les autres comptes ne sont pas touchés.
+    expect(await exists(quin.id)).toBe(true);
+    expect(await db.select().from(trades).where(eq(trades.userId, quin.id))).toHaveLength(1);
+    // L'adresse est de nouveau libre.
+    await signUpVerified("Paul bis", "paul@test.local");
+  });
+
+  test("si la résiliation de l'abonnement échoue, le compte n'est pas supprimé", async () => {
+    const rosa = await signedIn("Rosa", "rosa@test.local");
+    const calls: string[] = [];
+    beforeDelete = async (id) => {
+      calls.push(id);
+      throw new Error("fournisseur de paiement injoignable");
+    };
+    try {
+      const response = await remove(rosa.cookie, { password: PASSWORD });
+      expect(response.status).toBe(500);
+      expect((await response.json()).code).toBe("DELETE_BLOCKED");
+      expect(calls).toEqual([rosa.id]);
+      expect(await exists(rosa.id)).toBe(true);
+    } finally {
+      beforeDelete = async () => {};
+    }
+    // Une fois le fournisseur revenu, la suppression passe.
+    expect((await remove(rosa.cookie, { password: PASSWORD })).status).toBe(200);
+    expect(await exists(rosa.id)).toBe(false);
+  });
+
+  test("les essais de mot de passe répétés sont bloqués, même en changeant d'adresse à chaque fois", async () => {
+    const sam = await signedIn("Sam", "sam@test.local");
+    const statuses: number[] = [];
+    // Le compteur est commun à toutes les routes qui testent le mot de passe d'un utilisateur connecté.
+    const guesses = [
+      (i: number) => remove(sam.cookie, { password: `essai-${i}` }),
+      (i: number) => post("/change-password", { currentPassword: `essai-${i}`, newPassword: "un-autre-mot-de-passe-42" }, { cookie: sam.cookie }),
+      (i: number) => post("/verify-password", { password: `essai-${i}` }, { cookie: sam.cookie }),
+    ];
+    for (let i = 0; i < MAX_ATTEMPTS + 3; i++) statuses.push((await guesses[i % 3](i)).status);
+    expect(statuses.slice(0, MAX_ATTEMPTS).every((status) => status === 400), statuses.join(",")).toBe(true);
+    expect(statuses.slice(MAX_ATTEMPTS)).toEqual([429, 429, 429]);
+    // Même le bon mot de passe attend la fin de la fenêtre.
+    expect((await remove(sam.cookie, { password: PASSWORD })).status).toBe(429);
+    expect(await exists(sam.id)).toBe(true);
+  });
+
+  test("des connexions ratées par un tiers n'empêchent pas le titulaire de supprimer son compte", async () => {
+    const tess = await signedIn("Tess", "tess@test.local");
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i++) await post("/sign-in/email", { email: "tess@test.local", password: `tiers-${i}` });
+    expect((await post("/sign-in/email", { email: "tess@test.local", password: PASSWORD })).status).toBe(429);
+    expect((await remove(tess.cookie, { password: PASSWORD })).status).toBe(200);
+    expect(await exists(tess.id)).toBe(false);
+  });
+
+  test("après suppression, il ne reste aucun compteur anti-abus lié au compte", async () => {
+    const before = (await db.select().from(authThrottle)).length;
+    const uma = await signedIn("Uma", "uma@test.local");
+    await remove(uma.cookie, { password: "pas-le-bon-mot-de-passe" });
+    expect((await db.select().from(authThrottle)).length).toBeGreaterThan(before);
+    expect((await remove(uma.cookie, { password: PASSWORD })).status).toBe(200);
+    expect((await db.select().from(authThrottle)).length).toBe(before);
   });
 });

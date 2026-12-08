@@ -5,7 +5,7 @@
 export const TODO = "[À COMPLÉTER]";
 
 /** Nom du produit, tel qu'il apparaît dans les textes légaux et les e-mails. */
-export const APP_NAME = "Mon SaaS";
+export const APP_NAME: string = "Mon SaaS";
 
 /**
  * Version des conditions générales. À changer à chaque modification du texte de /cgu :

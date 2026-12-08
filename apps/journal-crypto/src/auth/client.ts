@@ -19,6 +19,13 @@ export function authErrorMessage(error: { status?: number; code?: string } | nul
       return "L'adresse e-mail n'est pas valide.";
     case "EMAIL_NOT_VERIFIED":
       return "Confirmez d'abord votre adresse : nous venons de vous renvoyer le lien par e-mail.";
+    case "TERMS_NOT_ACCEPTED":
+      return "Vous devez accepter les conditions générales.";
+    case "INVALID_PASSWORD":
+    case "PASSWORD_REQUIRED":
+      return "Mot de passe incorrect.";
+    case "DELETE_BLOCKED":
+      return "Nous n'avons pas pu résilier votre abonnement : votre compte n'a pas été supprimé. Réessayez dans quelques minutes.";
     case "INVALID_TOKEN":
       return "Ce lien n'est plus valable. Demandez-en un nouveau.";
     default:

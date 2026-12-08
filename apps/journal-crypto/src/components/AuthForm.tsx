@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient, authErrorMessage } from "@/auth/client";
 import { MAX_NAME, MAX_PASSWORD, MIN_PASSWORD } from "@/auth/policy";
+import { TERMS_VERSION } from "@/legal/config";
 import { ui } from "./ui";
 import { useHydrated } from "./useHydrated";
 
@@ -30,12 +31,15 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
       return setError(`Le mot de passe doit faire au moins ${MIN_PASSWORD} caractères.`);
     }
     if (!password) return setError("Le mot de passe est obligatoire.");
+    if (signUp && data.get("terms") !== "on") return setError("Vous devez accepter les conditions générales.");
 
     setPending(true);
     setError("");
+    // `acceptedTerms` : la version des conditions affichées. Le serveur la contrôle puis écrit lui-même la preuve.
+    const registration = { name, email, password, callbackURL: "/app", acceptedTerms: TERMS_VERSION };
     try {
       const result = signUp
-        ? await authClient.signUp.email({ name, email, password, callbackURL: "/app" })
+        ? await authClient.signUp.email(registration)
         : await authClient.signIn.email({ email, password, callbackURL: "/app" });
       if (result.error) {
         setError(authErrorMessage(result.error));
@@ -87,6 +91,16 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
             autoComplete={signUp ? "new-password" : "current-password"} />
           {signUp && <span className="text-stone-600">{MIN_PASSWORD} caractères au moins.</span>}
         </label>
+        {signUp && (
+          <label className="flex items-start gap-2 text-sm text-stone-700">
+            <input name="terms" type="checkbox" className="mt-1" />
+            <span>
+              J&apos;accepte les{" "}
+              <Link href="/cgu" target="_blank" className={ui.link}>conditions générales</Link> et j&apos;ai lu la{" "}
+              <Link href="/confidentialite" target="_blank" className={ui.link}>politique de confidentialité</Link>.
+            </span>
+          </label>
+        )}
         {error && <p role="alert" data-testid="erreur" className={ui.error}>{error}</p>}
         <button type="submit" disabled={!ready || pending} className={ui.primary}>
           {pending ? "Un instant…" : signUp ? "Créer mon compte" : "Me connecter"}

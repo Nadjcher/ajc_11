@@ -33,3 +33,10 @@ test("une page inconnue renvoie 404", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByText("Page introuvable")).toBeVisible();
 });
+
+test("la page d'accueil ne promet ni résultat garanti, ni témoignage, ni chiffre client inventé", async ({ page }) => {
+  // Garde-fou éditorial : la page d'accueil se construit avec l'app, elle ne promet que ce qui est livré.
+  await page.goto("/");
+  const texte = await page.locator("body").innerText();
+  expect(texte).not.toMatch(/garanti|devenez riche|témoignage|nous font confiance|\d+\s?% de nos (clients|utilisateurs)|n°\s?1/i);
+});

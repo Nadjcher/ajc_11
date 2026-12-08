@@ -9,6 +9,13 @@ vi.mock("@/db", async (original) => {
   return { ...actual, getDb: async () => db };
 });
 
+// Seul appel sortant de la route : la résiliation. Tout le reste de l'adaptateur Stripe est le vrai.
+const cancelSubscription = vi.fn<(subscriptionId: string) => Promise<void>>(async () => {});
+vi.mock("@/lib/billing/stripe", async (original) => {
+  const actual = await original<typeof import("@/lib/billing/stripe")>();
+  return { ...actual, stripeBilling: (config: Parameters<typeof actual.stripeBilling>[0]) => ({ ...actual.stripeBilling(config), cancelSubscription }) };
+});
+
 const SECRET = "whsec_route_test";
 const keys = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_PRICE_ID: "price_pro" };
 const prod = {
@@ -62,7 +69,10 @@ beforeAll(async () => {
   db = await createLocalDb();
   await db.insert(user).values({ id: "zoe", name: "Zoé", email: "zoe@test.local" });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  cancelSubscription.mockClear();
+});
 
 describe("route des notifications de paiement", () => {
   test("en production sans Stripe : introuvable, même avec le secret du simulateur", async () => {
@@ -100,5 +110,29 @@ describe("route des notifications de paiement", () => {
     expect(await (await POST(request)).json()).toEqual({ received: true, result: "appliqué" });
     expect(await plan()).toBe(true);
     expect(await (await POST(replay)).json()).toEqual({ received: true, result: "déjà traité" });
+  });
+
+  test("paiement abouti pour un compte supprimé entre-temps : l'abonnement est résilié chez le fournisseur", async () => {
+    const POST = await route({ ...prod, ...keys });
+    const response = await POST(notification({ userId: "compte-supprimé" }));
+    expect(await response.json()).toEqual({ received: true, result: "utilisateur inconnu" });
+    expect(cancelSubscription).toHaveBeenCalledExactlyOnceWith(`sub_route_${n}`);
+  });
+
+  test("si cette résiliation échoue : 500, et la notification rejouée résilie bien", async () => {
+    const POST = await route({ ...prod, ...keys });
+    const request = notification({ userId: "compte-supprimé" });
+    const replay = request.clone();
+    cancelSubscription.mockRejectedValueOnce(new Error("Stripe injoignable"));
+    expect((await POST(request)).status).toBe(500);
+    expect((await POST(replay)).status).toBe(200);
+    expect(cancelSubscription).toHaveBeenCalledTimes(2);
+  });
+
+  test("abonnement déjà terminé d'un compte supprimé, ou abonnement d'un compte existant : rien à résilier", async () => {
+    const POST = await route({ ...prod, ...keys });
+    await POST(notification({ userId: "compte-supprimé", status: "canceled" }));
+    await POST(notification());
+    expect(cancelSubscription).not.toHaveBeenCalled();
   });
 });

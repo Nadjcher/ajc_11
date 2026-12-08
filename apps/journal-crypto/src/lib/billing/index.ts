@@ -10,6 +10,8 @@ export interface Billing {
   createCheckout(request: CheckoutRequest): Promise<string>;
   /** Adresse de l'espace où le client gère ou résilie son abonnement. */
   createPortal(customerId: string): Promise<string>;
+  /** Résilie immédiatement un abonnement (suppression du compte). Sans effet s'il n'existe plus. */
+  cancelSubscription(subscriptionId: string): Promise<void>;
   /** Authentifie une notification du fournisseur et renvoie son contenu. Lève une erreur si la signature est fausse. */
   verifyWebhook(rawBody: string, signature: string | null): unknown;
   /** Vrai pour le paiement simulé : jamais en production. */

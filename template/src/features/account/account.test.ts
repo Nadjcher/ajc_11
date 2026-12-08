@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { createLocalDb, type Db } from "@/db";
 import * as schema from "@/db/schema";
 import { applySubscriptionChange, listOpenSubscriptionIds } from "@/features/billing/repo";
-import { legalMissing, TODO } from "@/legal/config";
+import { APP_NAME, legalMissing, TODO } from "@/legal/config";
 import { legalStartupError } from "@/legal/startup";
 import { USER_DATA } from "./data";
 import { cancelSubscriptionsOf } from "./delete";
@@ -165,8 +165,11 @@ describe("export et résiliation", () => {
 });
 
 describe("pages légales", () => {
-  test("le socle est livré avec des champs à compléter, dont le nom du produit et les clauses à faire écrire par un juriste", () => {
-    expect(legalMissing()).toEqual(expect.arrayContaining(["editor", "appName", "withdrawal", "liability", "governingLaw", "dataTransfers"]));
+  test("l'identité de l'éditeur et les clauses à faire écrire par un juriste restent à compléter", () => {
+    expect(legalMissing()).toEqual(expect.arrayContaining(["editor", "withdrawal", "liability", "governingLaw", "dataTransfers"]));
+  });
+  test("un produit qui porte encore le nom du socle est signalé", () => {
+    expect(legalMissing().includes("appName")).toBe(APP_NAME === "Mon SaaS");
   });
   test("aucun passage « à compléter » n'est écrit en dur dans une page : tout passe par la configuration contrôlée", () => {
     const files = (dir: string): string[] =>

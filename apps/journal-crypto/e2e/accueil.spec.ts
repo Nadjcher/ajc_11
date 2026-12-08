@@ -1,4 +1,5 @@
 import { expect, signUp, test } from "./helpers";
+import { legal } from "../src/legal/config";
 
 test("la page d'accueil dit ce que fait le produit, ce qu'il ne fait pas, et son prix", async ({ page }) => {
   await page.goto("/");
@@ -19,6 +20,10 @@ test("la page d'accueil dit ce que fait le produit, ce qu'il ne fait pas, et son
   // Le prix affiché est celui que l'app applique.
   await expect(page.getByTestId("offre-gratuite")).toContainText("Jusqu'à 20 trades");
   await expect(page.getByTestId("offre-pro")).toContainText("5 € par mois");
+  // Le prix affiché est celui des conditions générales.
+  await expect(page.getByTestId("offre-pro")).toContainText(legal.price);
+  await page.goto("/cgu");
+  await expect(page.getByRole("main")).toContainText(`abonnement payant : ${legal.price}`);
 });
 
 test("la page d'accueil ne promet ni gains, ni témoignages, ni chiffres inventés", async ({ page }) => {

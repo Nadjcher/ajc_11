@@ -119,7 +119,7 @@ test("supprimer son compte efface tout : plus de session, plus de connexion, plu
   await supprimer(page, PASSWORD);
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: "Créer un compte" })).toBeVisible();
+  await expect(page.locator(`a[href="/inscription"]:visible`).first()).toBeVisible();
   await page.goto("/app");
   await expect(page).toHaveURL(/\/connexion$/);
 

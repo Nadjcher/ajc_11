@@ -53,6 +53,7 @@ export async function register(page: Page, name: string, email = newEmail(), pas
   await page.getByLabel("Nom").fill(name);
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
+  await page.getByLabel(/J'accepte les conditions générales/).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   return email;
 }
