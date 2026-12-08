@@ -4,6 +4,24 @@ import { createAuthClient } from "better-auth/react";
 
 export const authClient = createAuthClient();
 
+/** Champ (`name`) à marquer pour une erreur renvoyée par le serveur, quand elle en désigne un seul. */
+export function authErrorField(error: { code?: string } | null | undefined): string {
+  switch (error?.code) {
+    case "INVALID_EMAIL":
+      return "email";
+    case "PASSWORD_TOO_SHORT":
+    case "PASSWORD_TOO_LONG":
+    case "INVALID_PASSWORD":
+    case "PASSWORD_REQUIRED":
+      return "password";
+    case "TERMS_NOT_ACCEPTED":
+      return "terms";
+    default:
+      // « E-mail ou mot de passe incorrect » ne désigne volontairement aucun des deux.
+      return "";
+  }
+}
+
 /** Message affiché pour une erreur d'authentification, sans révéler si un compte existe. */
 export function authErrorMessage(error: { status?: number; code?: string } | null | undefined): string {
   if (!error) return "";
