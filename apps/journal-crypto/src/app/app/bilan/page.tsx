@@ -49,7 +49,7 @@ async function Summary() {
         {figures.map((figure) => (
           <div key={figure.testId} className="min-w-0 rounded border border-stone-200 bg-white p-3">
             <dt className="text-sm text-stone-700">{figure.label}</dt>
-            <dd data-testid={figure.testId} className="break-all text-xl">{figure.value}</dd>
+            <dd data-testid={figure.testId} className="text-xl">{figure.value}</dd>
           </div>
         ))}
       </dl>

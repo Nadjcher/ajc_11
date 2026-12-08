@@ -86,6 +86,15 @@ describe("bilan", () => {
     expect(await getSummary(db, u)).toMatchObject({ count: 3, winRate: 33, averageGain: "10.00", averageLoss: "0.00", total: "10.00" });
   });
 
+  test("le total du bilan est toujours la somme des résultats affichés dans la liste", async () => {
+    const u = await newUser();
+    // Trois trades à +0,004 : chacun s'affiche 0,00. Leur somme exacte (0,012) ne doit pas faire apparaître un centime.
+    for (let i = 0; i < 3; i++) await add(u, trade({ entryPrice: "100", exitPrice: "100.004", quantity: "1" }));
+    await add(u, trade({ entryPrice: "100", exitPrice: "100.006", quantity: "1" }));
+    expect((await listTrades(db, u)).map((t) => t.result)).toEqual(["0.01", "0.00", "0.00", "0.00"]);
+    expect(await getSummary(db, u)).toMatchObject({ total: "0.01", winRate: 25, averageGain: "0.01", byMistake: [{ mistake: "aucune", count: 4, total: "0.01" }] });
+  });
+
   test("que des pertes : aucun gain moyen inventé", async () => {
     const u = await newUser();
     for (const result of [-5, -15]) await add(u, worth(result));
@@ -198,6 +207,8 @@ describe("validation de la saisie", () => {
     ["date impossible", { tradedOn: "2026-02-30" }, "tradedOn", /invalide/],
     ["date future", { tradedOn: "2999-01-01" }, "tradedOn", /futur/],
     ["date d'avant les cryptomonnaies", { tradedOn: "1999-01-01" }, "tradedOn", /ancienne/],
+    ["paire qui dépasse la limite une fois en majuscules", { pair: "ß".repeat(20) }, "pair", /20 caractères/],
+    ["quantité à zéro", { quantity: "0" }, "quantity", /supérieure à zéro/],
     ["raison trop longue", { reason: "x".repeat(501) }, "reason", /500 caractères/],
     ["erreur hors liste", { mistake: "malchance" }, "mistake", /inconnue/],
   ])("refuse : %s", (_label, change, field, message) => {

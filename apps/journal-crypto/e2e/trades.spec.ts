@@ -256,11 +256,46 @@ test("des montants énormes ne cassent ni la liste ni le bilan sur un écran de 
   }
 
   await page.goto("/app/bilan");
+  // Le contenu arrive en flux, d'abord masqué : on ne mesure qu'une fois réellement affiché.
+  await expect(page.getByTestId("nombre")).toBeVisible();
   await expect(page.getByTestId("nombre")).toHaveText("3");
+  await expect(page.getByTestId("erreur-aucune")).toBeVisible();
   expect(await deborde()).toBe(false);
   expect(await horsEcran()).toBe(0);
   // Dans le tableau, le nombre de trades et le résultat ne se touchent pas.
   const cellules = page.getByTestId("erreur-aucune").locator("td");
   const [nombre, total] = [await cellules.nth(0).boundingBox(), await cellules.nth(1).locator("span").boundingBox()];
   expect(total!.x - (nombre!.x + nombre!.width)).toBeGreaterThanOrEqual(8);
+
+  // Un grand nombre passe à la ligne entre deux groupes de milliers, jamais au milieu d'un groupe,
+  // et le sens du trade n'est jamais coupé en deux.
+  /** Texte de chaque ligne affichée, pour chaque élément du sélecteur. */
+  const lignes = (selecteur: string) =>
+    page.evaluate((selector) => {
+      return [...document.querySelectorAll(selector)].map((element) => {
+        const range = document.createRange();
+        const tops = new Map<number, string>();
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (let i = 0; i < node.textContent!.length; i++) {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const top = Math.round(range.getBoundingClientRect().top);
+            tops.set(top, (tops.get(top) ?? "") + node.textContent![i]);
+          }
+        }
+        return [...tops.values()];
+      });
+    }, selecteur);
+
+  const cartes = await lignes("main dd span, main td span");
+  // Dans les cartes étroites du bilan, les grands nombres tiennent sur plusieurs lignes…
+  expect(cartes.some((nombre) => nombre.length > 1)).toBe(true);
+  // … et chaque ligne est faite de groupes entiers de trois chiffres.
+  for (const ligne of cartes.flat()) expect(ligne.trim()).toMatch(/^[+−]?\d{1,3}(\u202f\d{3})*(,\d{2})?( %)?$/);
+
+  await page.goto("/app");
+  await formReady(page);
+  expect((await lignes("[data-testid=sens]")).map((sens) => sens.length)).toEqual([1, 1, 1]);
+  for (const ligne of (await lignes("[data-testid=resultat]")).flat()) expect(ligne.trim()).toMatch(/^[+−]?\d{1,3}(\u202f\d{3})*(,\d{2})?$/);
 });

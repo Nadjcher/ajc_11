@@ -56,9 +56,12 @@ async function Dashboard() {
             {trades.map((trade) => (
               <li key={trade.id} data-testid="trade" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                 <div className="min-w-[60%] flex-1">
-                  <p className="break-all">
-                    <span className="font-semibold">{trade.pair}</span>{" "}
-                    <span className="text-stone-700">· {trade.side === "achat" ? "Achat" : "Vente"} · {formatDay(trade.tradedOn)}</span>
+                  <p>
+                    {/* Seule une paire très longue peut être coupée ; le sens et la date restent entiers. */}
+                    <span className="break-all font-semibold">{trade.pair}</span>{" "}
+                    <span className="whitespace-nowrap text-stone-700">
+                      · <span data-testid="sens">{trade.side === "achat" ? "Achat" : "Vente"}</span> · {formatDay(trade.tradedOn)}
+                    </span>
                   </p>
                   {trade.mistake !== "aucune" && (
                     <p data-testid="trade-erreur" className="text-sm text-stone-700">Erreur : {MISTAKE_LABELS[trade.mistake]}</p>

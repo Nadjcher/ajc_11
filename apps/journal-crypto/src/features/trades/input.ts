@@ -22,14 +22,14 @@ export const MISTAKE_LABELS: Record<Mistake, string> = {
  * Nombre décimal strictement positif, gardé sous forme de texte pour rester exact.
  * Accepte la virgule ou le point, 8 décimales au plus (les petites cryptomonnaies ont des prix très bas).
  */
-function decimal(label: string) {
+function decimal(label: string, greater = "supérieur") {
   return z
     .string({ error: `${label} est obligatoire.` })
     .trim()
     .min(1, `${label} est obligatoire.`)
     .transform((value) => value.replace(/\s/g, "").replace(",", "."))
     .refine((value) => /^\d{1,12}(\.\d{1,8})?$/.test(value), `${label} doit être un nombre (8 décimales au plus).`)
-    .refine((value) => /[1-9]/.test(value), `${label} doit être supérieur à zéro.`);
+    .refine((value) => /[1-9]/.test(value), `${label} doit être ${greater} à zéro.`);
 }
 
 /** Dernier jour acceptable, au format AAAA-MM-JJ. */
@@ -51,11 +51,13 @@ export const tradeInput = z.object({
     .trim()
     .min(1, "La paire est obligatoire.")
     .max(MAX_PAIR, `La paire dépasse ${MAX_PAIR} caractères.`)
-    .transform((value) => value.toUpperCase()),
+    .transform((value) => value.toUpperCase())
+    // La mise en majuscules peut allonger le texte (« ß » devient « SS ») : la limite vaut pour ce qui est enregistré.
+    .refine((value) => value.length <= MAX_PAIR, `La paire dépasse ${MAX_PAIR} caractères.`),
   side: z.enum(SIDES, { error: "Choisissez achat ou vente." }),
   entryPrice: decimal("Le prix d'entrée"),
   exitPrice: decimal("Le prix de sortie"),
-  quantity: decimal("La quantité"),
+  quantity: decimal("La quantité", "supérieure"),
   tradedOn: day,
   reason: z.string().trim().max(MAX_REASON, `La raison dépasse ${MAX_REASON} caractères.`).default(""),
   mistake: z.enum(MISTAKES, { error: "Erreur inconnue." }).default("aucune"),

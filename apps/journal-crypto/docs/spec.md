@@ -16,7 +16,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
 
 - Un trade est noté une fois clôturé : le prix de sortie est obligatoire.
 - Résultat d'un achat : (prix de sortie − prix d'entrée) × quantité. Résultat d'une vente (à découvert) : (prix d'entrée − prix de sortie) × quantité.
-- Un trade est gagnant si son résultat est supérieur à zéro, perdant s'il est inférieur à zéro, neutre s'il est égal à zéro. Ce classement se fait sur le résultat arrondi au centime, celui qui est affiché : un trade à +0,004 s'affiche `0,00` et compte comme neutre.
+- Un trade est gagnant si son résultat est supérieur à zéro, perdant s'il est inférieur à zéro, neutre s'il est égal à zéro. Le résultat d'un trade est arrondi au centime, et c'est ce montant qui sert partout : un trade à +0,004 s'affiche `0,00`, compte comme neutre, et le total du bilan est la somme des résultats affichés dans la liste.
 - Taux de réussite : trades gagnants ÷ nombre total de trades, en pourcentage arrondi à l'entier.
 - Gain moyen : moyenne des résultats des trades gagnants. Perte moyenne : moyenne des résultats des trades perdants.
 - Les résultats sont affichés avec deux décimales, précédés de `+` ou `−`, sans symbole de devise. Les montants sont additionnés tels quels : l'app suppose que tous les trades sont exprimés dans la même monnaie (USDT, USD ou EUR), et le dit à l'écran. Les frais et l'effet de levier ne sont pas pris en compte.

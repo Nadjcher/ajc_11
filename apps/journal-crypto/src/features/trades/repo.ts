@@ -5,12 +5,15 @@ import type { Db } from "@/db";
 import { MISTAKES, type Mistake, type Side, type TradeInput } from "./input";
 import { trades } from "./table";
 
-/** Résultat d'un trade, calculé par la base en décimal exact. Achat : sortie − entrée. Vente : entrée − sortie. */
-const result = sql`(case when ${trades.side} = 'achat'
+/**
+ * Résultat d'un trade, calculé par la base en décimal exact puis arrondi au centime.
+ * Achat : sortie − entrée. Vente : entrée − sortie.
+ * Tout le bilan part de ce montant au centime, celui que la liste affiche : le total du bilan
+ * est donc toujours la somme exacte des résultats visibles, et un trade affiché 0,00 est neutre.
+ */
+const result = sql`round((case when ${trades.side} = 'achat'
   then (${trades.exitPrice} - ${trades.entryPrice}) * ${trades.quantity}
-  else (${trades.entryPrice} - ${trades.exitPrice}) * ${trades.quantity} end)`;
-/** Le résultat au centime, tel qu'affiché : c'est lui qui dit si un trade est gagnant, perdant ou neutre. */
-const cents = sql`round(${result}, 2)`;
+  else (${trades.entryPrice} - ${trades.exitPrice}) * ${trades.quantity} end), 2)`;
 const money = (expression: unknown) => sql<string>`round(coalesce(${expression}, 0), 2)::text`;
 
 const columns = {
@@ -107,10 +110,10 @@ export async function getSummary(db: Db, userId: string): Promise<Summary> {
   const [overall] = await db
     .select({
       count: count(),
-      wins: sql<number>`count(*) filter (where ${cents} > 0)::int`,
+      wins: sql<number>`count(*) filter (where ${result} > 0)::int`,
       total: money(sql`sum(${result})`),
-      averageGain: money(sql`avg(${result}) filter (where ${cents} > 0)`),
-      averageLoss: money(sql`avg(${result}) filter (where ${cents} < 0)`),
+      averageGain: money(sql`avg(${result}) filter (where ${result} > 0)`),
+      averageLoss: money(sql`avg(${result}) filter (where ${result} < 0)`),
     })
     .from(trades)
     .where(mine);

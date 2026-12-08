@@ -1,3 +1,77 @@
+<!-- Tour 2 -->
+# QA journal-crypto — 2026-12-08
+Verdict : À CORRIGER
+
+Raison formelle : `npm run gate` est ROUGE (règle de qa.md : verdict « À CORRIGER » immédiat). Les 14 critères ont quand même été rejoués par moi, par scripts Playwright, sur un vrai Postgres 16 (serveur `next start` sur le port 3200, E2E_MODE, une adresse x-forwarded-for distincte par contexte). Tous passent à l'écran.
+
+Gate : toutes les étapes sont vertes jusqu'au build inclus (tests neutralisés, critères couverts, secrets, audit, types, lint, migrations, vitest+couverture, build). Seule l'étape « tests e2e » échoue : 40 réussis, 1 échec. Le test « des montants énormes ne cassent ni la liste ni le bilan sur un écran de 375 px » plante à `e2e/trades.spec.ts:265` (`TypeError: Cannot read properties of null (reading 'x')`, le `boundingBox` de la cellule du bilan est null). Je l'ai relancé seul deux fois : même échec à chaque fois. Cause non élucidée. Dans mes propres parcours à 375 px, le même tableau s'affiche sans débordement.
+
+| Critère | Résultat | Preuve (observée pendant cette exécution) |
+|---|---|---|
+| CA-1 | OK | Nouveau compte sur `/app` : texte « Aucun trade pour l'instant » visible. |
+| CA-2 | OK | Achat BTC/USDT, 100 → 110, quantité 2 : ligne affichée avec « +20,00 ». |
+| CA-3 | OK | Vente 100 → 110, quantité 2 : ligne ETH/USDT (saisie en minuscules, affichée en majuscules) avec « −20,00 ». |
+| CA-4 | OK | Paire vide, entrée 0 et date 2999-01-01 : trois messages sous les bons champs (« La paire est obligatoire. », « Le prix d'entrée doit être supérieur à zéro. », « La date ne peut pas être dans le futur. »). Aucune ligne ajoutée. Prix de sortie 55, quantité 3, raison, date et entrée 0 conservés dans le formulaire. |
+| CA-5 | OK | Modification du prix de sortie 110 → 90 sur la vente : retour à `/app` et la liste affiche « +20,00 ». Le formulaire de modification était prérempli. Le lien Annuler ramène à `/app`. |
+| CA-6 | OK | Clic sur Supprimer : le trade reste, « Confirmer la suppression » apparaît. Après confirmation il disparaît, y compris après rechargement (2 trades restants sur 3). |
+| CA-7 | OK | Bob (1 trade) ne voit pas le trade d'Alice dans sa liste. Son bilan indique 1 trade et +1,00. L'adresse de modification du trade d'Alice affiche « Page introuvable », sans fuite de texte. |
+| CA-8 | OK | Voir l'angle 1 : modification et suppression forgées avec l'identifiant d'Alice, trade d'Alice inchangé (ALICE/X, +50,00, raison conservée). |
+| CA-9 | OK | `/app/bilan` sans trade : « Notez au moins un trade pour voir votre bilan. » avec lien « Noter un trade ». |
+| CA-10 | OK | Trades +20, −10 et +30 : 3 trades, `+40,00`, `67 %`, `+25,00`, `−10,00`. |
+| CA-11 | OK | Ligne « Pas de plan » : 2 trades et `−15,00`. Ligne « Sans erreur notée » : 1 trade et `+20,00`. |
+| CA-12 | OK | 20 trades créés, 21ᵉ refusé avec « Le plan gratuit est limité à 20 trades. Passer au plan Pro » (lien vers `/app/abonnement`) : 20 lignes, y compris après rechargement. Suppression d'un trade puis ajout : accepté, 20 lignes. |
+| CA-13 | OK | Lien du message, puis paiement simulé : plan « Pro ». 21ᵉ et 22ᵉ trades acceptés. Résiliation simulée : plan « Gratuit », 22 trades toujours visibles, nouvel ajout refusé avec le message de limite. |
+| CA-14 | OK | Sans session, `/app`, `/app/bilan`, `/app/trades/<uuid>` et `/app/abonnement` redirigent vers `/connexion`. |
+
+Aucune erreur console du navigateur sur l'ensemble des parcours. Le double clic sur « Ajouter » n'a créé qu'un seul trade.
+
+## Défauts
+1. [mineur] Le bilan n'est pas cohérent avec la liste quand des résultats s'arrondissent à zéro. Étapes : noter 3 trades à +0,004, +0,004 et +0,004 (achat 100 → 100,004, quantité 1). Attendu : le résultat total affiché est la somme des montants affichés (0,00). Observé : la liste montre trois « 0,00 » et le bilan « Résultat total +0,01 ». Cas mesuré (11 trades) : somme des montants affichés `+1 753 086 420 000,00`, total du bilan `+1 753 086 420 000,01`. La ligne « Sans erreur notée » du tableau a le même écart (…440 000,01). La spec dit « additionnés tels quels », donc ce n'est pas forcément un écart à la spec. À trancher par le propriétaire du produit. Le gain moyen et la perte moyenne sont calculés sur les valeurs non arrondies, avec le même effet possible. Tous les chiffres du bilan sont par ailleurs exacts : je les ai recalculés en BigInt et ils concordent.
+2. [mineur] Mise en page à 375 px : les mots et les nombres sont coupés au milieu. Étapes : avec les trades de l'angle 3, ouvrir `/app` puis `/app/bilan`. Observé en liste : « · V / ente » et « · A / chat » (le sens est coupé après une paire de 20 caractères ou de 19 caractères avec « / »). Observé au bilan : les cartes coupent les nombres en tranches illisibles (« +1 753 086 4 / 20 000,01 », « +250 000 00 / 0 000 188 27 / 1 602 500,00 »). Dans le tableau, le « 1 » final de « +753 086 440 000,0 / 1 » est isolé sur sa ligne. Le sens du trade en liste et ces nombres sont lisibles mais peu soignés. Cause probable : `break-all` sur la ligne de la paire et sur `Result`. Pas de débordement horizontal.
+3. [mineur] La règle « paire de 1 à 20 caractères » est contournée par la mise en majuscules. Étapes : saisir 20 fois « ß » dans Paire et valider. Attendu : refus ou stockage de 20 caractères. Observé : trade accepté, stocké `SSSS…` sur 40 caractères (vérifié en base : longueur 40). La limite est vérifiée avant `toUpperCase()`.
+4. [mineur] Accord grammatical : « La quantité doit être supérieur à zéro. » (« supérieure »).
+5. [mineur] Pour un trade d'un autre compte ou un identifiant mal formé, la page « introuvable » est renvoyée avec le statut HTTP 200 (contenu correct). Probablement lié au rendu en flux. Aucune fuite de données.
+6. [majeur pour la barrière] Le test e2e « des montants énormes… 375 px » échoue de façon reproductible (voir Gate). Il faut dire si c'est le test ou l'app qui est en cause. Dans mes parcours, le tableau du bilan s'affiche normalement, sans débordement.
+
+## Preuves des trois angles
+
+**1. Isolation entre comptes (IDOR).** Aucune faille trouvée.
+- Dans le navigateur de Bob, j'ai intercepté la modification et la suppression de son propre trade et remplacé l'identifiant par celui d'Alice, avec un autre nom de paire et un autre prix. Le serveur répond « Ce trade est introuvable. » pour la modification, et rien pour la suppression. Le trade d'Alice reste inchangé (liste et formulaire de modification relus).
+- Rejeu direct des actions serveur (en-tête `next-action` capturé, formulaire multipart reconstruit) avec les cookies de Bob et l'identifiant d'Alice, avec le chemin d'Alice puis celui de Bob : « introuvable », liste d'Alice identique avant et après.
+- Même rejeu sans aucun cookie : réponse de redirection vers la connexion, rien modifié.
+- Un identifiant d'action inconnu donne 400.
+- Routes `/api/trades`, `/api/trades/<id>` : 404 en GET, DELETE, PUT, PATCH et POST. Il n'existe pas d'API de trades.
+- Un GET RSC de Bob sur la page de modification d'Alice ne contient aucune donnée d'Alice.
+
+**2. Concurrence sur le quota gratuit (vrai Postgres 16, comptage relu en SQL).** Aucune faille trouvée.
+- Un trade déjà créé, puis 40 requêtes parallèles : 19 acceptées, 21 refusées, 20 lignes en base.
+- 19 trades, puis 6 onglets du même compte cliquant « Ajouter » simultanément : 20 lignes en base. Cinq onglets affichent le message de limite.
+- 19 trades, puis 30 requêtes parallèles : 20 lignes en base.
+
+**3. Valeurs limites de calcul.** Les montants affichés sont justes dans tous les cas. J'ai comparé chaque résultat de liste à un recalcul en BigInt exact.
+- Entrée et quantité à 999999999999,99999999 : −999 999 999 998 999 999 980 000,00 (achat, sortie 1) et +999 999 999 999 999 999 970 000,00 (vente, sortie 0,00000001).
+- 8 décimales × quantité énorme : +753 086 430 000,00.
+- Prix qui ne diffèrent que d'un 8ᵉ décimal : 0,00. Le trade à 0,00000001 × 0,00000001 donne aussi 0,00.
+- Arrondis : +0,004 donne 0,00 (neutre), +0,005 donne +0,01, −0,005 donne −0,01.
+- Gros écart de 10⁻⁸ sur 10¹² unités : −10 000,00.
+- Bilan sur 11 trades : total, gain moyen, perte moyenne, taux 36 %, lignes par erreur, tous égaux à mon recalcul.
+- Un trade enregistré à nouveau sans changement garde le même résultat. Le préremplissage est correct (`999999999999,99999999`).
+- Sauf le point 1 des défauts, le bilan est cohérent avec la liste.
+- Mise en page à 375 px : liste, bilan et page de modification sans débordement horizontal (`scrollWidth` = 375, aucun élément au-delà du bord droit). J'ai regardé les captures. Boutons Modifier et Supprimer cliquables, rien ne se chevauche. Défaut 2 : coupures de mots et de nombres, et une colonne « Résultat cumulé » étroite qui passe sur 2 ou 3 lignes.
+- Validations : refusés comme attendu : 13 chiffres, 9 décimales, négatif, texte, « 1,5,5 », quantité 0, paire d'espaces, date antérieure à 2009, date à plus de 1 jour en avance, raison de 501 caractères, paire de 21 caractères. Acceptés : raison de 500 caractères, date de demain en temps universel (permis par la spec), `<b>x</b>&"'` affiché comme du texte.
+
+## Non couvert
+- Les parcours ont été rejoués sur Postgres 16 uniquement. La base embarquée (PGlite) n'a été exercée que par la barrière, via ses tests e2e, pas par mes scripts.
+- Pas de Stripe réel : le paiement et la résiliation sont simulés (`/dev/paiement`).
+- Pas de test sur un vrai appareil mobile ni sur d'autres navigateurs que Chromium.
+- Je n'ai pas élucidé la cause de l'échec du test e2e 375 px (test ou application).
+- Je n'ai pas lu le code des tests e2e au-delà du test en échec, ni cherché `TODO`, `console.log` ou données factices dans le code (étape 5 de qa.md non faite). La barrière a vérifié les secrets : OK.
+- Pas de test de charge au-delà de 40 requêtes parallèles, ni de concurrence suppression/ajout.
+
+Nettoyage : serveur Next et Postgres temporaire arrêtés, dossier de scripts supprimé, `git status --short` vide (aucun fichier modifié par moi).
+
+---
+
 <!-- Tour 1 -->
 # QA journal-crypto — 2026-12-08
 Verdict : À CORRIGER
