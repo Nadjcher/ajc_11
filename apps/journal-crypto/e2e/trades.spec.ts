@@ -1,0 +1,232 @@
+import { addTrade, champ, expect, fillTrade, formReady, newClient, signUp, test, trades, worth } from "./helpers";
+
+const VIDE = "Aucun trade pour l'instant";
+const resultat = (page: import("@playwright/test").Page) => page.locator("[data-testid=resultat]:visible");
+const erreur = (page: import("@playwright/test").Page, champ: string) => page.locator(`[data-testid=erreur-${champ}]:visible`);
+
+test("CA-1 : sans trade, la liste invite à noter le premier", async ({ page }) => {
+  await signUp(page, "Ana");
+  await expect(page.getByText(VIDE)).toBeVisible();
+  await expect(trades(page)).toHaveCount(0);
+});
+
+test("CA-2 : un achat de 2 unités entré à 100 et sorti à 110 affiche +20,00", async ({ page }) => {
+  await signUp(page, "Bea");
+  await addTrade(page, { pair: "btc/usdt", side: "Achat", entry: "100", exit: "110", quantity: "2" });
+  await expect(page.getByText(VIDE)).toHaveCount(0);
+  await expect(trades(page).first()).toContainText("BTC/USDT");
+  await expect(trades(page).first()).toContainText("Achat");
+  await expect(resultat(page)).toHaveText("+20,00");
+  // Le formulaire est prêt pour le trade suivant.
+  await expect(champ(page, "Paire")).toHaveValue("");
+
+  // Enregistré pour de bon : toujours là après rechargement.
+  await page.reload();
+  await expect(resultat(page)).toHaveText("+20,00");
+});
+
+test("CA-3 : une vente de 2 unités entrée à 100 et sortie à 110 affiche −20,00", async ({ page }) => {
+  await signUp(page, "Cléo");
+  await addTrade(page, { side: "Vente", entry: "100", exit: "110", quantity: "2" });
+  await expect(trades(page).first()).toContainText("Vente");
+  await expect(resultat(page)).toHaveText("−20,00");
+  // Et une vente rachetée plus bas est un gain.
+  await addTrade(page, { side: "Vente", entry: "100", exit: "90,5", quantity: "2" });
+  await expect(resultat(page).first()).toHaveText("+19,00");
+});
+
+test("CA-4 : paire vide, prix à zéro ou date future sont refusés, la saisie est conservée", async ({ page }) => {
+  await signUp(page, "Dany");
+  await fillTrade(page, { pair: "   ", entry: "0", exit: "110", quantity: "3", date: "2999-01-01", reason: "Cassure du range" });
+  await page.getByRole("button", { name: "Ajouter" }).click();
+
+  await expect(erreur(page, "pair")).toHaveText("La paire est obligatoire.");
+  await expect(erreur(page, "entryPrice")).toHaveText("Le prix d'entrée doit être supérieur à zéro.");
+  await expect(erreur(page, "tradedOn")).toHaveText("La date ne peut pas être dans le futur.");
+  await expect(trades(page)).toHaveCount(0);
+  await expect(page.getByText(VIDE)).toBeVisible();
+
+  // Le reste de la saisie n'est pas perdu.
+  await expect(champ(page, "Prix de sortie")).toHaveValue("110");
+  await expect(champ(page, "Quantité")).toHaveValue("3");
+  await expect(champ(page, "Raison de l'entrée")).toHaveValue("Cassure du range");
+
+  // Corriger suffit : pas besoin de tout retaper.
+  await champ(page, "Paire").fill("ETH/USDT");
+  await champ(page, "Prix d'entrée").fill("100");
+  await champ(page, "Date").fill("2026-01-15");
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  await expect(trades(page)).toHaveCount(1);
+  await expect(resultat(page)).toHaveText("+30,00");
+});
+
+test("CA-5 : modifier le prix de sortie d'un trade change son résultat", async ({ page }) => {
+  await signUp(page, "Eli");
+  await addTrade(page, { reason: "Support tenu", mistake: "Émotion" });
+  await page.getByRole("link", { name: "Modifier BTC/USDT" }).click();
+  await expect(page).toHaveURL(/\/app\/trades\/[0-9a-f-]{36}$/);
+  await formReady(page);
+
+  // Le formulaire reprend le trade tel qu'il a été noté.
+  await expect(champ(page, "Prix de sortie")).toHaveValue("110");
+  await expect(champ(page, "Raison de l'entrée")).toHaveValue("Support tenu");
+  await expect(champ(page, "Erreur commise")).toHaveValue("emotion");
+
+  await champ(page, "Prix de sortie").fill("95");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(trades(page)).toHaveCount(1);
+  await expect(resultat(page)).toHaveText("−10,00");
+});
+
+test("CA-6 : supprimer un trade demande confirmation, puis le retire de la liste", async ({ page }) => {
+  await signUp(page, "Flo");
+  await addTrade(page, { pair: "SOL/USDT" });
+  await addTrade(page, { pair: "ETH/USDT" });
+
+  // Annuler ne supprime rien.
+  await page.getByRole("button", { name: "Supprimer SOL/USDT" }).click();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(trades(page)).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Supprimer SOL/USDT" }).click();
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(trades(page)).toHaveCount(1);
+  await expect(trades(page).first()).toContainText("ETH/USDT");
+  await page.reload();
+  await expect(trades(page)).toHaveCount(1);
+});
+
+test("CA-7 : un autre utilisateur ne voit ce trade ni dans sa liste, ni dans son bilan, ni à son adresse", async ({ browser }) => {
+  const alice = await newClient(browser);
+  const bob = await newClient(browser);
+  await signUp(alice, "Alice");
+  await addTrade(alice, { pair: "SECRET/USDT" });
+  const lien = await alice.getByRole("link", { name: "Modifier SECRET/USDT" }).getAttribute("href");
+
+  await signUp(bob, "Bob");
+  await expect(bob.getByText(VIDE)).toBeVisible();
+  await expect(bob.getByText("SECRET/USDT")).toHaveCount(0);
+  await bob.goto("/app/bilan");
+  await expect(bob.getByText("Notez au moins un trade pour voir votre bilan")).toBeVisible();
+
+  await bob.goto(lien!);
+  await expect(bob.getByText("Page introuvable")).toBeVisible();
+  await expect(bob.getByText("SECRET/USDT")).toHaveCount(0);
+  await expect(champ(bob, "Paire")).toHaveCount(0);
+});
+
+test("CA-8 : forger une demande de modification ou de suppression ne touche pas le trade d'un autre", async ({ browser }) => {
+  const alice = await newClient(browser);
+  const bob = await newClient(browser);
+  await signUp(alice, "Alice");
+  await addTrade(alice, { pair: "ALICE/USDT" });
+  const idAlice = (await alice.getByRole("link", { name: "Modifier ALICE/USDT" }).getAttribute("href"))!.split("/").pop()!;
+  const remplacer = (input: Element, id: string) => {
+    (input as HTMLInputElement).value = id;
+  };
+
+  await signUp(bob, "Bob");
+  await addTrade(bob, { pair: "BOB/USDT" });
+
+  // Modification : Bob remplace l'identifiant de son propre formulaire par celui du trade d'Alice.
+  await bob.getByRole("link", { name: "Modifier BOB/USDT" }).click();
+  await formReady(bob);
+  await bob.locator("form:visible input[name=id]").evaluate(remplacer, idAlice);
+  await champ(bob, "Prix de sortie").fill("1");
+  await bob.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(bob.locator("[data-testid=erreur]:visible")).toHaveText(/introuvable/);
+
+  // Suppression : même manœuvre sur le formulaire de confirmation.
+  await bob.goto("/app");
+  await bob.getByRole("button", { name: "Supprimer BOB/USDT" }).click();
+  await bob.locator("[data-testid=trade]:visible input[name=id]").evaluate(remplacer, idAlice);
+  await bob.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await bob.waitForLoadState("networkidle");
+
+  await alice.reload();
+  await expect(trades(alice)).toHaveCount(1);
+  await expect(trades(alice).first()).toContainText("ALICE/USDT");
+  await expect(alice.locator("[data-testid=resultat]:visible")).toHaveText("+20,00");
+  // Le trade de Bob, lui, n'a pas bougé non plus : la demande forgée n'a rien fait du tout.
+  await bob.reload();
+  await expect(trades(bob)).toHaveCount(1);
+  await expect(bob.locator("[data-testid=resultat]:visible")).toHaveText("+20,00");
+});
+
+test("CA-9 : sans trade, le bilan invite à en noter un", async ({ page }) => {
+  await signUp(page, "Gil");
+  await page.getByRole("link", { name: "Bilan" }).click();
+  await expect(page).toHaveURL(/\/app\/bilan$/);
+  await expect(page.getByText("Notez au moins un trade pour voir votre bilan")).toBeVisible();
+  await page.getByRole("link", { name: "Noter un trade" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+test("CA-10 : le bilan de trois trades à +20, −10 et +30", async ({ page }) => {
+  await signUp(page, "Hana");
+  for (const result of [20, -10, 30]) await addTrade(page, worth(result));
+  await page.goto("/app/bilan");
+  await expect(page.getByTestId("nombre")).toHaveText("3");
+  await expect(page.getByTestId("total")).toHaveText("+40,00");
+  await expect(page.getByTestId("taux")).toHaveText("67 %");
+  await expect(page.getByTestId("gain-moyen")).toHaveText("+25,00");
+  await expect(page.getByTestId("perte-moyenne")).toHaveText("−10,00");
+  await expect(page.getByText("Montants supposés dans une même monnaie, hors frais.")).toBeVisible();
+});
+
+test("CA-11 : le bilan chiffre ce que coûte chaque type d'erreur", async ({ page }) => {
+  await signUp(page, "Igor");
+  await addTrade(page, worth(-10, { mistake: "Pas de plan" }));
+  await addTrade(page, worth(-5, { mistake: "Pas de plan" }));
+  await addTrade(page, worth(20));
+  await expect(page.locator("[data-testid=trade-erreur]:visible")).toHaveCount(2);
+
+  await page.goto("/app/bilan");
+  const ligne = (id: string) => page.getByTestId(`erreur-${id}`).locator("th, td");
+  await expect(ligne("pas-de-plan")).toHaveText(["Pas de plan", "2", "−15,00"]);
+  await expect(ligne("aucune")).toHaveText(["Sans erreur notée", "1", "+20,00"]);
+  // Les erreurs jamais commises n'encombrent pas le tableau.
+  await expect(page.getByTestId("erreur-emotion")).toHaveCount(0);
+});
+
+test("CA-14 : sans session, les pages du journal renvoient à la connexion", async ({ page }) => {
+  for (const path of ["/app", "/app/bilan", "/app/trades/00000000-0000-4000-8000-000000000000"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/connexion$/);
+  }
+});
+
+test("la raison et la paire sont affichées comme du texte, jamais interprétées", async ({ page }) => {
+  await signUp(page, "Jules");
+  await addTrade(page, { pair: `<img src=x>`, reason: `<script>document.title='pirate'</script>` });
+  await expect(trades(page).first()).toContainText("<IMG SRC=X>");
+  await page.getByRole("link", { name: /Modifier/ }).click();
+  await formReady(page);
+  await expect(champ(page, "Raison de l'entrée")).toHaveValue(`<script>document.title='pirate'</script>`);
+  await expect(page).not.toHaveTitle("pirate");
+});
+
+test("la date proposée par défaut est celle du jour", async ({ page }) => {
+  await signUp(page, "Kim");
+  await formReady(page);
+  const today = await page.evaluate(() => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  });
+  await expect(champ(page, "Date")).toHaveValue(today);
+  await addTrade(page);
+  const [y, m, d] = today.split("-");
+  await expect(trades(page).first()).toContainText(`${d}/${m}/${y}`);
+  // Après un ajout, la date revient à aujourd'hui pour le trade suivant.
+  await expect(champ(page, "Date")).toHaveValue(today);
+});
+
+test("les libellés des prix ne portent aucun symbole de monnaie", async ({ page }) => {
+  await signUp(page, "Léa");
+  await formReady(page);
+  const labels = await page.locator("form:visible label").allInnerTexts();
+  expect(labels.some((l) => l.startsWith("Prix d'entrée"))).toBe(true);
+  expect(labels.some((l) => l.startsWith("Prix de sortie"))).toBe(true);
+  expect(labels.join(" ")).not.toMatch(/[€$£]|USD|EUR/);
+});
