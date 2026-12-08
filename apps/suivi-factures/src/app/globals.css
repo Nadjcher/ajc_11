@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Thème du socle : sombre, doux, en relief (halos violets, surfaces moelleuses, titres à empattements).
+   Toutes les couleurs passent par ces jetons (bg-void, text-dim, border-line…) :
+   changer l'identité d'une app = changer ces valeurs, pas les écrans. */
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --color-void: #0c0b14; /* fond de page */
+  --color-panel: #15141f; /* cartes */
+  --color-raised: #1d1b2b; /* survol, éléments posés sur une carte */
+  --color-line: #2a2740; /* séparateurs décoratifs */
+  --color-edge: #7772a0; /* contour des champs : au moins 3:1 sur le fond et sur les cartes */
+  --color-fg: #f1eefc; /* texte */
+  --color-dim: #aaa5c6; /* texte secondaire (contraste > 7:1 sur le fond) */
+  --color-neon: #a78bfa; /* accent principal : actions */
+  --color-pulse: #c4b5fd; /* accent clair : liens, décor */
+  --color-ok: #7ee2b8;
+  --color-warn: #f5cf7a;
+  --color-alert: #ff8fa8;
+
+  /* Relief : une ombre portée sombre, un reflet clair en haut à gauche. */
+  --shadow-panel: 14px 14px 32px rgb(3 2 8 / 0.65), -10px -10px 28px rgb(124 108 246 / 0.07), inset 1px 1px 0 rgb(255 255 255 / 0.05);
+  /* Creux : champs de saisie. */
+  --shadow-well: inset 4px 4px 10px rgb(3 2 8 / 0.7), inset -3px -3px 8px rgb(255 255 255 / 0.03);
+  --shadow-neon: 0 10px 30px -8px rgb(124 108 246 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* Dans la couche de base : les utilitaires des composants (contour des boutons, par exemple) gardent la priorité. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  /* Le décor est porté par la racine, une seule fois, en haut de page : il ne se répète pas
+     quand la page est plus haute que l'écran. */
+  html {
+    background-color: var(--color-void);
+    background-image:
+      radial-gradient(48rem 30rem at 12% -6rem, rgb(124 108 246 / 0.22), transparent 70%),
+      radial-gradient(40rem 28rem at 92% 18%, rgb(196 181 253 / 0.1), transparent 70%);
+    background-repeat: no-repeat;
+    background-size: 100% 60rem;
+  }
+
+  body {
+    color: var(--color-fg);
+  }
+
+  /* Bouton du calendrier dans un champ date : même repère au clavier que le reste. */
+  ::-webkit-calendar-picker-indicator:focus-visible {
+    outline: 2px solid var(--color-pulse);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: rgb(167 139 250 / 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-pulse);
+    outline-offset: 3px;
+  }
+}
+
+/* Scène isométrique de la page d'accueil. */
+@keyframes scene-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes scene-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes scene-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.scene-flow {
+  stroke-dasharray: 2 12;
+  animation: scene-flow 2.4s linear infinite;
+}
+.scene-float {
+  animation: scene-float 5s ease-in-out infinite;
+}
+.scene-blink {
+  animation: scene-blink 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-flow,
+  .scene-float,
+  .scene-blink {
+    animation: none;
+  }
+}
