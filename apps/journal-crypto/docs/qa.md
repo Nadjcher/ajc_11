@@ -232,3 +232,48 @@ Deux ensembles de CA ne sont pas prouvés par un rejeu complet de ma part :
 - Aucun test avec un vrai Stripe ni avec un fuseau horaire client différent d'UTC.
 - Une saisie de 501 caractères dans « Raison » et le rendu à 375 px de tous les écrans d'authentification n'ont pas été testés séparément.
 - L'état final du dépôt est propre : `git status --short` est vide. Les processus `next-server` et Postgres sont arrêtés, et le dossier temporaire de Postgres est supprimé.
+
+---
+
+# QA journal-crypto (passe ciblée P1 à P6) — 2026-12-08
+Verdict : LIVRABLE sous réserve des deux points de « Défauts » (aucun bloquant ni majeur). Précision : « LIVRABLE » au sens de cette passe ciblée. Les pages légales sont encore en brouillon, voir le défaut 3. Les CA-n de la spec n'ont pas été rejoués un par un. Sont NON VÉRIFIÉS : la résiliation (portail simulé), la lecture du code des tests e2e et la recherche de secrets ou TODO dans le code.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| P1 Gate | OK | `npm run gate` : les 10 étapes OK (tests neutralisés, critères couverts, secrets, dépendances, types, lint, migrations, tests et couverture, build, e2e), « GATE: VERT ». |
+| P2.a Promesses de l'accueil = fonctions vues | OK | Gain et perte calculés à l'achat et à la vente (+20,00 pour un achat, −20,00 pour une vente à découvert). Erreur notée puis bilan par erreur (« Pas de plan 1 trade −20,00 »). Bilan à quatre chiffres : trades, résultat total, taux de réussite, gain moyen, perte moyenne. Limite gratuite de 20 et trades privés (le compte B obtient « Page introuvable » sur le trade de A). « Trades illimités » avec le plan Pro : 21 trades acceptés après paiement simulé. « Sans carte bancaire » : le plan gratuit n'a demandé aucune carte. Les cinq « ce que Journal Crypto ne fait pas » sont cohérents avec l'interface. |
+| P2.b Prix cohérent accueil, /cgu, /app/abonnement | OK avec réserve (défaut 1) | Accueil : « 5 € par mois » et « Gratuit jusqu'à 20 trades ». /cgu : « 5 € par mois » et offre gratuite limitée. /app/abonnement : « Jusqu'à 20 trades. Le plan Pro lève cette limite. » Aucun prix contradictoire, mais cette page n'en affiche aucun. |
+| P2.c Aucun témoignage, chiffre client ou garantie | OK | Lecture du texte rendu de `/` : rien de tel. Les seuls chiffres sont 0 €, 5 €, 20 trades et « trente secondes ». La FAQ nie même toute promesse de gain. |
+| P2.d Lisible à 375 px | OK | `/` sans débordement horizontal (scrollWidth = clientWidth = 375), capture pleine page examinée : texte lisible, boutons visibles. |
+| P3.a Pied de page sur toutes les pages | OK | Les trois liens (mentions légales, CGU, confidentialité) sont visibles sur 14 pages testées : `/`, `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialisation`, `/mentions-legales`, `/cgu`, `/confidentialite`, `/app`, `/app/bilan`, `/app/abonnement`, `/app/compte`, une page 404, `/dev/paiement`. |
+| P3.b Lisibles à 375 px | OK | Aucun débordement sur les trois pages, ni sur les autres pages listées ci-dessus. |
+| P3.c Cookies | OK | Après inscription et connexion, un seul cookie : `better-auth.session_token`. Aucun cookie pour un visiteur anonyme sur `/`, `/inscription`, `/connexion`. Cela correspond à « un seul cookie, nécessaire à la connexion ». |
+| P3.d Données collectées | OK | Nom, e-mail, mot de passe haché, trades, sessions avec IP et navigateur, abonnement, preuve d'acceptation : tout cela est visible dans l'export, qui correspond à la liste de /confidentialite. Les compteurs de tentatives, ajoutés au code de la page, n'ont pas été vérifiés. |
+| P3.e Ce que la suppression efface | OK sauf non vérifiés | Après suppression, la réinscription avec la même adresse donne 0 trade, 0 abonnement, un plan Gratuit et une nouvelle preuve d'acceptation. Non vérifiés : la résiliation de l'abonnement chez Stripe (paiement simulé seulement) et la purge des jetons en attente et des compteurs de tentatives. |
+| P3.f Mentions et textes en brouillon | Constat | Les trois pages affichent encore `[À COMPLÉTER]` (éditeur, adresse, SIRET, TVA, hébergeur, médiateur, rétractation, responsabilité, droit applicable, transferts, conservation) et un bandeau « Brouillon ». C'est voulu (le démarrage est refusé en production tant que c'est incomplet), mais les pages ne sont pas publiables en l'état (défaut 3). |
+| P4.a Inscription impossible sans acceptation (UI) | OK | La case décochée donne « Vous devez accepter les conditions générales. » |
+| P4.b Inscription impossible sans acceptation (serveur direct) | OK | POST `/api/auth/sign-up/email` sans `acceptedTerms`, avec `false`, ou avec une mauvaise version : 400 `TERMS_NOT_ACCEPTED`, aucun e-mail envoyé dans l'outbox. |
+| P4.c Preuve affichée dans /app/compte | OK | « Conditions générales : version 2026-12, acceptées le 8 décembre 2026 », et même version et date horodatée dans l'export. |
+| P4.d Preuve non modifiable | OK | À l'inscription, `termsVersion` et `termsAcceptedAt` forgés : 400 `FIELD_NOT_ALLOWED`. Connecté, `update-user` avec ces champs : 400. `set-user` et `admin/update-user` : 404. `change-email` : désactivé. Après toutes ces tentatives, la page compte et l'export affichent toujours 2026-12 et la date d'origine. |
+| P5.a Export complet | OK | L'export contient les trades créés pendant mes parcours (créés, modifiés, ajoutés après suppression), l'abonnement simulé et les sessions (IP, navigateur, sans jeton). Il ne contient aucun trade ni aucune adresse du compte B, et aucun mot de passe haché ni jeton de session. Réponse 200 en téléchargement JSON (`mes-donnees.json`). |
+| P5.b Suppression exige le bon mot de passe | OK | Mauvais mot de passe : « Mot de passe incorrect. », la session reste valide. Champ vide, case non cochée : messages d'erreur. API directe sans mot de passe ou avec un mot de passe vide : 400 `PASSWORD_REQUIRED`. API avec un mauvais mot de passe : 400 `INVALID_PASSWORD`. |
+| P5.c Après suppression (compte gratuit) | OK | Connexion refusée (« E-mail ou mot de passe incorrect. »). L'ancien cookie de session redirige vers `/connexion`, l'export répond 401 et `get-session` renvoie null. Les données du compte B sont intactes. La réinscription avec la même adresse donne un espace vide : 0 trade, 0 abonnement. |
+| P5.d Compte abonné | OK | Passage au plan Pro (paiement simulé sur /dev/paiement), puis suppression avec le bon mot de passe : redirection vers `/`, connexion impossible, ancienne session morte, réinscription avec la même adresse donne plan « Gratuit » et 0 trade. |
+| P6.a Ajouter, modifier, supprimer | OK | Ajout d'un achat 100→110×2 : +20,00. Vente 100→110×2 : −20,00. Prix de sortie changé à 120 : le résultat devient +40,00. Suppression avec confirmation : le trade disparaît. |
+| P6.b Bilan | OK | Avec +40 et −20 : 2 trades, total +20,00, 50 %, gain moyen +40,00, perte moyenne −20,00. Ligne « Pas de plan : 1, −20,00 » et « Sans erreur notée : 1, +40,00 ». |
+| P6.c Limite gratuite | OK | Au 21ᵉ trade : « Le plan gratuit est limité à 20 trades. Passer au plan Pro » (lien vers `/app/abonnement`), la liste reste à 20. Après suppression d'un trade, l'ajout passe (20). Après paiement simulé, le 21ᵉ est accepté. |
+| P6.d Résiliation et trades visibles ensuite | NON VÉRIFIÉ | Je n'ai pas cliqué sur « Résilier (simulation) ». Cela concerne aussi la promesse « Résiliable à tout moment ; vos trades restent visibles » de l'accueil. |
+
+## Défauts
+1. [mineur] `/app/abonnement` n'affiche pas le prix. Ouvrir la page : on lit « Plan actuel : Gratuit », « Jusqu'à 20 trades. Le plan Pro lève cette limite. » et le bouton « Passer au plan Pro », sans « 5 € par mois ». La page /dev/paiement (simulée) n'en affiche pas non plus. Attendu : le prix à l'endroit où l'on s'engage, cohérent avec l'accueil et la CGU. Aucune incohérence, seulement une omission.
+2. [mineur] Le nom n'est pas validé côté serveur quand l'utilisateur est connecté. POST `/api/auth/update-user` avec `{name:''}` renvoie 200, avec 5000 caractères renvoie 200. La validation (1 à MAX_NAME) n'existe qu'à l'inscription (le hook ne couvre que `/sign-up/email`). Attendu : 400 comme à l'inscription. Observé : un nom vide ou de 5000 caractères est enregistré (la page `/app/compte` l'affiche ensuite, sans casser la mise en page). Cela ne touche pas la preuve d'acceptation.
+3. [mineur, hors code] Les pages légales contiennent encore `[À COMPLÉTER]` et le bandeau brouillon : ces textes doivent être complétés et relus par un juriste avant toute mise en production. L'app refuse d'ailleurs de démarrer en production en l'état, ce qui est le comportement attendu.
+
+## Non couvert
+- Résiliation via le portail simulé et conservation des trades après résiliation (P6.d).
+- Résiliation réelle chez Stripe, et effacement chez Stripe, Resend ou dans les sauvegardes (non testables en mode simulé).
+- Purge des jetons de vérification en attente et des compteurs de tentatives après suppression (le code l'annonce, je ne l'ai pas observé).
+- Les e2e existants n'ont pas été relus pour juger s'ils trichent (étape 3 de la méthode), car la passe était ciblée.
+- La recherche de secrets, TODO ou `console.log` dans le code n'a pas été faite : le gate signale « aucun secret ».
+- Seule erreur console observée : le 404 volontaire sur la page inexistante, aucune autre sur les parcours joués.
+- Le serveur de test (port 3200) a été arrêté ; aucun fichier de `apps/` ou `template/` modifié.
