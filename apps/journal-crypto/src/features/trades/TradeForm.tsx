@@ -95,7 +95,7 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
             Frais payés (facultatif)
             <input name="fees" {...described("fees", true)} className={ui.field} inputMode="decimal" autoComplete="off" defaultValue={values.fees ?? ""} />
           </label>
-          {hint("fees", "Total des frais de ce trade, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas.")}
+          {hint("fees", "Total des frais de ce trade, achat et revente additionnés, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas.")}
           {message("fees")}
         </div>
         <div className="grid gap-1 sm:col-span-2">

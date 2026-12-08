@@ -176,14 +176,25 @@ test("CA-10 : le bilan de trois trades à +20, −10 et +30", async ({ page }) =
   await expect(page.getByTestId("gain-moyen")).toHaveText("+25,00");
   await expect(page.getByTestId("perte-moyenne")).toHaveText("−10,00");
   await expect(page.getByTestId("rapport")).toHaveText("2,50");
+  await expect(page.getByText("Rapport gain/perte : gain moyen divisé par perte moyenne.")).toBeVisible();
   await expect(page.getByText("Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis.")).toBeVisible();
 });
 
-test("CA-10 : sans trade perdant, le rapport gain/perte affiche un tiret", async ({ page }) => {
+test("CA-10 : sans trade perdant, la perte moyenne et le rapport affichent un tiret", async ({ page }) => {
   await signUp(page, "Hugo");
   for (const result of [20, 30]) await addTrade(page, worth(result));
   await page.goto("/app/bilan");
   await expect(page.getByTestId("gain-moyen")).toHaveText("+25,00");
+  await expect(page.getByTestId("perte-moyenne")).toHaveText("—");
+  await expect(page.getByTestId("rapport")).toHaveText("—");
+});
+
+test("CA-10 : sans trade gagnant, le gain moyen et le rapport affichent un tiret", async ({ page }) => {
+  await signUp(page, "Inès");
+  await addTrade(page, worth(-10));
+  await page.goto("/app/bilan");
+  await expect(page.getByTestId("gain-moyen")).toHaveText("—");
+  await expect(page.getByTestId("perte-moyenne")).toHaveText("−10,00");
   await expect(page.getByTestId("rapport")).toHaveText("—");
 });
 
@@ -195,6 +206,7 @@ test("CA-11 : le bilan donne le résultat des trades par erreur notée", async (
   await expect(page.locator("[data-testid=trade-erreur]:visible")).toHaveCount(2);
 
   await page.goto("/app/bilan");
+  await expect(page.getByRole("heading", { name: "Résultat de vos trades, par erreur notée", exact: true })).toBeVisible();
   const ligne = (id: string) => page.getByTestId(`erreur-${id}`).locator("th, td");
   await expect(ligne("pas-de-plan")).toHaveText(["Pas de plan", "2", "−15,00"]);
   await expect(ligne("aucune")).toHaveText(["Sans erreur notée", "1", "+20,00"]);
@@ -367,4 +379,32 @@ test("rouvrir un trade déjà modifié montre les valeurs enregistrées, pas la 
   await expect(page).toHaveURL(/\/app\/trades\//);
   await formReady(page);
   await expect(champ(page, "Prix de sortie")).toHaveValue("150");
+});
+
+test("une saisie abandonnée par retour arrière, ou refusée puis annulée, ne revient pas à la réouverture", async ({ page }) => {
+  await signUp(page, "Yann");
+  await addTrade(page, { pair: "YY/EUR" });
+  const ouvrir = async () => {
+    await page.getByRole("link", { name: "Modifier YY/EUR" }).click();
+    await expect(page).toHaveURL(/\/app\/trades\//);
+    await formReady(page);
+  };
+
+  // Retour arrière du navigateur au milieu d'une saisie.
+  await ouvrir();
+  await champ(page, "Prix de sortie").fill("999");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app$/);
+  await ouvrir();
+  await expect(champ(page, "Prix de sortie")).toHaveValue("110");
+
+  // Saisie refusée par le serveur, puis abandonnée.
+  await champ(page, "Prix de sortie").fill("0");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(erreur(page, "exitPrice")).toBeVisible();
+  await page.getByRole("link", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await ouvrir();
+  await expect(champ(page, "Prix de sortie")).toHaveValue("110");
+  await expect(erreur(page, "exitPrice")).toHaveCount(0);
 });

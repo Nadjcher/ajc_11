@@ -22,7 +22,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
 - (nouveau) La quantité est la taille totale de la position, levier compris : le levier ne change donc pas la formule. Les coûts de financement et la liquidation d'une position à effet de levier ne sont pas calculés ; l'utilisateur peut les compter dans les frais.
 - Un trade est gagnant si son résultat, frais déduits, est supérieur à zéro, perdant s'il est inférieur à zéro, neutre s'il est égal à zéro. Le résultat d'un trade est arrondi au centime, et c'est ce montant qui sert partout : un trade à +0,004 s'affiche `0,00`, compte comme neutre, et le total du bilan est la somme des résultats affichés dans la liste.
 - Taux de réussite : trades gagnants ÷ nombre total de trades, en pourcentage arrondi à l'entier.
-- Gain moyen : moyenne des résultats des trades gagnants. Perte moyenne : moyenne des résultats des trades perdants.
+- Gain moyen : moyenne des résultats des trades gagnants. Perte moyenne : moyenne des résultats des trades perdants. Sans trade gagnant, le gain moyen s'affiche `—` ; sans trade perdant, la perte moyenne s'affiche `—` (jamais `0,00`, qui se lirait comme une perte nulle).
 - (nouveau) Rapport gain/perte : gain moyen ÷ perte moyenne (en valeur absolue), arrondi à deux décimales, sans signe (`2,50`). S'il n'y a aucun trade gagnant ou aucun trade perdant, il s'affiche `—` : aucune division par zéro.
 - Les résultats sont affichés avec deux décimales, précédés de `+` ou `−`, sans symbole de devise. Les montants sont additionnés tels quels : l'app suppose que tous les trades sont exprimés dans la même monnaie (USDT, USD ou EUR), et le dit à l'écran. Les frais sont déduits quand ils ont été saisis.
 - Les calculs sont faits en décimal exact, pas en nombres flottants : 0,1 + 0,2 doit donner 0,30.
@@ -39,7 +39,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
   - « Paire », exemple affiché `BTC/EUR`, aide : « Paire cotée en euro, en dollar ou en stablecoin (par exemple BTC/EUR). Gardez la même monnaie pour tous vos trades. »
   - « Sens de la position », deux choix : « Achat puis revente (long) », choisi par défaut, et « Vente à découvert (short) ».
   - « Quantité », aide : « Nombre d'unités achetées ou vendues (taille totale de la position, levier compris). »
-  - « Frais payés (facultatif) », aide : « Total des frais de ce trade, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas. »
+  - « Frais payés (facultatif) », aide : « Total des frais de ce trade, achat et revente additionnés, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas. »
   - « Date de clôture » à la place de « Date ».
 - Erreur : chaque champ invalide affiche son message sous le formulaire, la saisie est conservée ; limite du plan gratuit atteinte : message avec lien vers `/app/abonnement`.
 
@@ -49,7 +49,7 @@ S'appuie sur le socle pour les comptes, les e-mails de compte, l'abonnement et l
 - Erreur : mêmes messages de validation ; trade inexistant ou appartenant à un autre : page « introuvable ».
 
 **`/app/bilan` — Mon bilan**
-- On y voit : nombre de trades, résultat total, taux de réussite, gain moyen, perte moyenne ; le rapport gain/perte ; puis un tableau intitulé « Résultat de vos trades, par erreur notée » (nombre de trades, résultat cumulé), avec une ligne « Sans erreur notée » ; la mention « Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis. ».
+- On y voit : nombre de trades, résultat total, taux de réussite, gain moyen, perte moyenne ; le rapport gain/perte, avec en dessous la phrase « Rapport gain/perte : gain moyen divisé par perte moyenne. » ; puis un tableau intitulé « Résultat de vos trades, par erreur notée » (nombre de trades, résultat cumulé), avec une ligne « Sans erreur notée » ; la mention « Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis. ».
 - Vide : « Notez au moins un trade pour voir votre bilan. », avec un lien vers `/app`.
 - Chargement : « Chargement… ».
 
@@ -94,7 +94,7 @@ Lecture et écriture : uniquement par le propriétaire du trade. Aucune donnée 
 - CA-7 : Étant donné deux utilisateurs, quand le premier note un trade, alors le second ne le voit ni dans sa liste ni dans son bilan, et obtient « introuvable » s'il ouvre l'adresse de modification de ce trade.
 - CA-8 : Étant donné deux utilisateurs, quand le second envoie directement au serveur une demande de modification ou de suppression du trade du premier, alors le trade du premier est inchangé.
 - CA-9 : Étant donné un utilisateur sans trade, quand il ouvre `/app/bilan`, alors il voit « Notez au moins un trade pour voir votre bilan ».
-- CA-10 : Étant donné trois trades de résultats +20, −10 et +30, quand il ouvre le bilan, alors il voit 3 trades, résultat total `+40,00`, taux de réussite `67 %`, gain moyen `+25,00`, perte moyenne `−10,00` et (révisé) rapport gain/perte `2,50` ; avec seulement des trades gagnants, le rapport affiche `—`.
+- CA-10 : Étant donné trois trades de résultats +20, −10 et +30, quand il ouvre le bilan, alors il voit 3 trades, résultat total `+40,00`, taux de réussite `67 %`, gain moyen `+25,00`, perte moyenne `−10,00` et (révisé) rapport gain/perte `2,50` ; avec seulement des trades gagnants, la perte moyenne et le rapport affichent `—` ; avec seulement des trades perdants, le gain moyen et le rapport affichent `—`. La phrase « Rapport gain/perte : gain moyen divisé par perte moyenne. » est visible.
 - CA-11 : Étant donné un trade à −10 noté « pas de plan », un trade à −5 noté « pas de plan » et un trade à +20 sans erreur, quand il ouvre le bilan, alors (révisé) le tableau s'intitule « Résultat de vos trades, par erreur notée », la ligne « Pas de plan » affiche 2 trades et `−15,00`, et la ligne « Sans erreur notée » affiche 1 trade et `+20,00`.
 - CA-12 : Étant donné un utilisateur au plan gratuit avec 20 trades, quand il tente d'en ajouter un 21ᵉ, alors l'ajout est refusé avec un message mentionnant la limite de 20 trades et un lien vers l'abonnement, et la liste compte toujours 20 trades ; quand il supprime alors un trade puis en ajoute un nouveau, alors l'ajout est accepté et la liste compte 20 trades.
 - CA-13 : Étant donné cet utilisateur, quand il passe au plan Pro (paiement simulé), alors il peut ajouter le 21ᵉ trade ; quand il résilie ensuite, alors ses 21 trades restent visibles et un nouvel ajout est refusé.

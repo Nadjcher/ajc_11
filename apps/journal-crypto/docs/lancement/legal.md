@@ -31,4 +31,4 @@ Mis à jour le 8 décembre 2026. Ce document remplace l'ancien brouillon de text
 
 ## Ce qui a changé dans les conditions avec la révision du 8 décembre 2026
 
-L'article « Ce que le service n'est pas » ne dit plus « sans frais, sans effet de levier » : les frais saisis sont déduits du résultat, et ce sont les coûts de financement et la liquidation des positions à effet de levier qui ne sont pas calculés. Cette révision s'applique quand la spec révisée est validée et construite.
+L'article « Ce que le service n'est pas » ne dit plus « sans frais, sans effet de levier » : les frais saisis sont déduits du résultat, et ce sont les coûts de financement et la liquidation des positions à effet de levier qui ne sont pas calculés.

@@ -67,6 +67,8 @@ test("CA-16 : l'accueil ne promet plus un « vrai résultat », dit que les frai
   expect(texte).toContain("Les positions vendeuses sont prises en charge.");
   expect(texte).toContain("le bilan additionne le résultat des trades où vous l'avez notée");
   expect(texte).not.toMatch(/vrai résultat|ce que chacune vous a coûté|comme à la vente à découvert/i);
+  expect(texte).toContain("Résultat total, taux de réussite, gain moyen, perte moyenne et rapport entre les deux. Calculés sur vos trades à vous.");
+  expect(texte).not.toContain("Quatre chiffres");
   await expect(page.getByTestId("limites")).toContainText("Il ne compte pas les coûts de financement ni la liquidation des positions à effet de levier");
   const question = page.locator("dl > div").filter({ hasText: "Puis-je m'en servir pour mes impôts ?" });
   await expect(question.locator("dd")).toHaveText("Non. Journal Crypto ne calcule pas de plus-value imposable et ne remplace ni un outil de déclaration ni un professionnel.");
@@ -80,7 +82,7 @@ test("CA-16 : l'accueil ne promet plus un « vrai résultat », dit que les frai
   const form = page.locator("form[data-ready=true]:visible");
   await expect(form.getByTestId("aide-pair")).toHaveText("Paire cotée en euro, en dollar ou en stablecoin (par exemple BTC/EUR). Gardez la même monnaie pour tous vos trades.");
   await expect(form.getByTestId("aide-quantity")).toHaveText("Nombre d'unités achetées ou vendues (taille totale de la position, levier compris).");
-  await expect(form.getByTestId("aide-fees")).toHaveText("Total des frais de ce trade, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas.");
+  await expect(form.getByTestId("aide-fees")).toHaveText("Total des frais de ce trade, achat et revente additionnés, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas.");
   await expect(form.getByLabel("Paire")).toHaveAttribute("placeholder", "BTC/EUR");
   await expect(form.getByLabel("Paire")).toHaveAttribute("aria-describedby", "aide-pair");
   await expect(form.getByLabel("Date de clôture")).toBeVisible();

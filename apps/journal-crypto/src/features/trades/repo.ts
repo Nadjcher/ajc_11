@@ -100,8 +100,10 @@ export type Summary = {
   total: string;
   /** Pourcentage entier de trades gagnants. */
   winRate: number;
-  averageGain: string;
-  averageLoss: string;
+  /** Null sans trade gagnant : une moyenne de rien ne s'affiche pas `0,00`. */
+  averageGain: string | null;
+  /** Null sans trade perdant. */
+  averageLoss: string | null;
   /** Gain moyen ÷ perte moyenne en valeur absolue, deux décimales. Null sans trade gagnant ou sans trade perdant. */
   ratio: string | null;
   /** Une ligne par type d'erreur rencontré, dans l'ordre de la liste. */
@@ -116,8 +118,8 @@ export async function getSummary(db: Db, userId: string): Promise<Summary> {
       count: count(),
       wins: sql<number>`count(*) filter (where ${result} > 0)::int`,
       total: money(sql`sum(${result})`),
-      averageGain: money(sql`avg(${result}) filter (where ${result} > 0)`),
-      averageLoss: money(sql`avg(${result}) filter (where ${result} < 0)`),
+      averageGain: sql<string | null>`round(avg(${result}) filter (where ${result} > 0), 2)::text`,
+      averageLoss: sql<string | null>`round(avg(${result}) filter (where ${result} < 0), 2)::text`,
       // Les moyennes sont arrondies au centime avant la division : le rapport se recalcule à la main à partir de ce qui est affiché.
       ratio: sql<string | null>`round(round(avg(${result}) filter (where ${result} > 0), 2) / nullif(abs(round(avg(${result}) filter (where ${result} < 0), 2)), 0), 2)::text`,
     })

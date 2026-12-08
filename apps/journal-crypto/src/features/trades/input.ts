@@ -62,7 +62,7 @@ export const tradeInput = z.object({
     .transform((value) => value.toUpperCase())
     // La mise en majuscules peut allonger le texte (« ß » devient « SS ») : la limite vaut pour ce qui est enregistré.
     .refine((value) => value.length <= MAX_PAIR, `La paire dépasse ${MAX_PAIR} caractères.`),
-  side: z.enum(SIDES, { error: "Choisissez achat ou vente." }),
+  side: z.enum(SIDES, { error: "Choisissez le sens de la position." }),
   entryPrice: decimal("Le prix d'entrée"),
   exitPrice: decimal("Le prix de sortie"),
   quantity: decimal("La quantité", "supérieure"),

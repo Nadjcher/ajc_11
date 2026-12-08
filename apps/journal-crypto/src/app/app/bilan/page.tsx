@@ -36,12 +36,14 @@ async function Summary() {
     );
   }
 
+  // Sans trade gagnant (ou perdant), la moyenne n'existe pas : un tiret, pas `0,00`.
+  const none = <span className="font-semibold tabular-nums">—</span>;
   const figures = [
     { label: "Trades", testId: "nombre", value: <span className="font-semibold tabular-nums">{summary.count}</span> },
     { label: "Résultat total", testId: "total", value: <Result value={summary.total} /> },
     { label: "Taux de réussite", testId: "taux", value: <span className="font-semibold tabular-nums">{summary.winRate} %</span> },
-    { label: "Gain moyen", testId: "gain-moyen", value: <Result value={summary.averageGain} /> },
-    { label: "Perte moyenne", testId: "perte-moyenne", value: <Result value={summary.averageLoss} /> },
+    { label: "Gain moyen", testId: "gain-moyen", value: summary.averageGain === null ? none : <Result value={summary.averageGain} /> },
+    { label: "Perte moyenne", testId: "perte-moyenne", value: summary.averageLoss === null ? none : <Result value={summary.averageLoss} /> },
     { label: "Rapport gain/perte", testId: "rapport", value: <span className="font-semibold tabular-nums">{formatRatio(summary.ratio)}</span> },
   ];
 
@@ -55,6 +57,7 @@ async function Summary() {
           </div>
         ))}
       </dl>
+      <p className="text-sm text-dim">Rapport gain/perte : gain moyen divisé par perte moyenne.</p>
 
       <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Résultat de vos trades, par erreur notée</h2>

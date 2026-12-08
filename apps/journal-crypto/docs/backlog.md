@@ -10,6 +10,7 @@ Défauts mineurs relevés par le QA et volontairement reportés. Aucun n'empêch
 | 4 | La page « introuvable » d'un trade répond avec le code HTTP 200 au lieu de 404. | QA, tour 3 |
 | 5 | `/app/abonnement` n'affiche pas le prix (5 € par mois) à l'endroit où l'on s'engage. | QA ciblé du 8 décembre 2026 |
 | 6 | Boutons désactivés peu contrastés (2,1:1 sur la partie foncée du bouton principal) ; exemptés par la norme. | QA apparence, tour 1 |
+| 7 | Des frais saisis « 2,40 » se réaffichent « 2,4 » dans le formulaire de modification (même valeur, calcul exact). | QA de la révision, 8 décembre 2026 |
 
 Corrigé depuis le QA ciblé, sans nouvelle passe QA : le nom est désormais validé par le serveur quand un utilisateur connecté le modifie (correction du socle, couverte par un test unitaire).
 

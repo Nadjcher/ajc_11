@@ -117,7 +117,7 @@ describe("rapport gain/perte", () => {
 
 describe("bilan", () => {
   test("sans trade : tout est à zéro", async () => {
-    expect(await getSummary(db, await newUser())).toEqual({ count: 0, total: "0.00", winRate: 0, averageGain: "0.00", averageLoss: "0.00", ratio: null, byMistake: [] });
+    expect(await getSummary(db, await newUser())).toEqual({ count: 0, total: "0.00", winRate: 0, averageGain: null, averageLoss: null, ratio: null, byMistake: [] });
   });
 
   test("résultat total, taux de réussite, gain moyen, perte moyenne", async () => {
@@ -129,7 +129,7 @@ describe("bilan", () => {
   test("un trade à l'équilibre compte dans le total des trades, ni comme gain ni comme perte", async () => {
     const u = await newUser();
     for (const result of [10, 0]) await add(u, worth(result));
-    expect(await getSummary(db, u)).toMatchObject({ count: 2, winRate: 50, averageGain: "10.00", averageLoss: "0.00" });
+    expect(await getSummary(db, u)).toMatchObject({ count: 2, winRate: 50, averageGain: "10.00", averageLoss: null });
   });
 
   test("un résultat inférieur au demi-centime est neutre, dans la liste comme dans le bilan", async () => {
@@ -139,7 +139,7 @@ describe("bilan", () => {
     await add(u, worth(10));
     expect(tiny.result).toBe("0.00");
     // Affichés 0,00 : ni gagnants ni perdants. Seul le trade à +10 compte comme gain.
-    expect(await getSummary(db, u)).toMatchObject({ count: 3, winRate: 33, averageGain: "10.00", averageLoss: "0.00", total: "10.00" });
+    expect(await getSummary(db, u)).toMatchObject({ count: 3, winRate: 33, averageGain: "10.00", averageLoss: null, total: "10.00" });
   });
 
   test("le total du bilan est toujours la somme des résultats affichés dans la liste", async () => {
@@ -154,7 +154,7 @@ describe("bilan", () => {
   test("que des pertes : aucun gain moyen inventé", async () => {
     const u = await newUser();
     for (const result of [-5, -15]) await add(u, worth(result));
-    expect(await getSummary(db, u)).toMatchObject({ winRate: 0, averageGain: "0.00", averageLoss: "-10.00", total: "-20.00" });
+    expect(await getSummary(db, u)).toMatchObject({ winRate: 0, averageGain: null, averageLoss: "-10.00", total: "-20.00" });
   });
 
   test("résultat cumulé par type d'erreur, dans l'ordre de la liste", async () => {
@@ -248,7 +248,7 @@ describe("validation de la saisie", () => {
   test.each([
     ["paire vide", { pair: "   " }, "pair", /obligatoire/],
     ["paire trop longue", { pair: "x".repeat(21) }, "pair", /20 caractères/],
-    ["sens inconnu", { side: "long" }, "side", /achat ou vente/],
+    ["sens inconnu", { side: "long" }, "side", /sens de la position/],
     ["prix absent", { entryPrice: undefined }, "entryPrice", /obligatoire/],
     ["prix vide", { entryPrice: "" }, "entryPrice", /obligatoire/],
     ["prix à zéro", { entryPrice: "0" }, "entryPrice", /supérieur à zéro/],

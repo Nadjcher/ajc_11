@@ -23,7 +23,7 @@ const benefits = [
   },
   {
     title: "Un bilan honnête",
-    text: "Résultat total, taux de réussite, gain moyen, perte moyenne. Quatre chiffres, calculés sur vos trades à vous.",
+    text: "Résultat total, taux de réussite, gain moyen, perte moyenne et rapport entre les deux. Calculés sur vos trades à vous.",
   },
 ];
 
