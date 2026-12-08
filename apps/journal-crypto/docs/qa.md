@@ -442,3 +442,71 @@ Verdict : LIVRABLE (apparence). Les défauts A, B (formulaire de trade) et C son
 - Les effets de survol, le remplissage automatique et la liste native ouverte, comme aux tours précédents.
 - `/app/abonnement` n'a été mesuré que sur le fond, le débordement et le focus, pas relu à l'œil.
 - Je n'ai pas recalculé les contrastes de texte du tour 1. Seuls ont été remesurés les contours, le focus et le texte d'exemple, d'après les couleurs calculées.
+
+---
+
+<!-- Révision après l'expert, tour 1 -->
+# QA journal-crypto — 2026-12-08
+Verdict : LIVRABLE
+
+Tour 1 de la révision du 8 décembre 2026. `npm run gate` : VERT (10 étapes OK, dont tests e2e). Puis rejeu manuel au navigateur (Chromium, scripts Playwright jetables) sur une instance démarrée sur le port 3400 en E2E_MODE avec une base neuve, arrêtée à la fin. Aucun fichier du dépôt modifié (`git status` vide).
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| CA-1 liste vide | OK | Compte neuf, `/app` : « Aucun trade pour l'instant. Notez le premier ci-dessus. » visible, 0 trade. |
+| CA-2 (révisé) long, +20,00 | OK | Option sélectionnée par défaut : « Achat puis revente (long) ». Saisie `btc/eur`, 100 → 110, quantité 2, frais vides, sans toucher au sens : ligne « BTC/EUR · Long · 08/12/2026 +20,00 », toujours là après rechargement. |
+| CA-3 (révisé) short, −20,00 | OK | « Vente à découvert (short) », 100 → 110, quantité 2 : ligne « ETH/EUR · Short · 08/12/2026 −20,00 ». |
+| CA-4 validation | OK | Paire vide → « La paire est obligatoire. » ; prix d'entrée 0 → « Le prix d'entrée doit être supérieur à zéro. » ; prix de sortie 0 → message équivalent ; date 2999-01-01 → « La date ne peut pas être dans le futur. ». À chaque fois la liste reste à 2 trades et le reste de la saisie (paire, quantité, raison, date) est conservé. |
+| CA-5 modification | OK | Formulaire prérempli (BTC/EUR, achat, 100, 110, 2, frais vides, 2026-12-08) ; prix de sortie 95, Enregistrer : retour à `/app`, résultat −10,00. |
+| CA-6 suppression | OK | « Supprimer » puis « Annuler » : 3 trades ; « Confirmer la suppression » : 2 trades, le trade reste absent après rechargement. |
+| CA-7 isolation en lecture | OK | Bob : liste vide, bilan vide, adresse de modification du trade d'Alice → « Page introuvable », aucun « SECRET » dans le HTML reçu. |
+| CA-8 requêtes forgées | OK | Rejoué 3 fois. Identifiant d'Alice injecté dans le formulaire de modification de Bob → « Ce trade est introuvable. » ; même requête rejouée brute → même erreur ; suppression forgée (formulaire, puis rejeu brut) → sans effet. Trade d'Alice intact (+19,00, sortie 110, frais 1), trade de Bob intact. Rejeu sans session → redirection vers `/connexion`. |
+| CA-9 bilan vide | OK | « Notez au moins un trade pour voir votre bilan. » avec lien « Noter un trade » vers `/app`. |
+| CA-10 (révisé) bilan et rapport | OK | +20, −10, +30 : 3 trades, +40,00, 67 %, +25,00, −10,00, rapport 2,50. Après suppression du perdant : rapport « — ». Perdant et neutre seuls : « — ». Cas mixte (−10, 0, +10, −3 dû aux seuls frais) : 25 %, perte moyenne −6,50, rapport 1,54. Mention « Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis. » visible. |
+| CA-11 (révisé) tableau par erreur | OK | Titre « Résultat de vos trades, par erreur notée » visible ; deux lignes seulement : « Pas de plan / 2 / −15,00 » et « Sans erreur notée / 1 / +20,00 ». |
+| CA-12 limite de 20 | OK | 21ᵉ ajout refusé : « Le plan gratuit est limité à 20 trades. Passer au plan Pro » (lien vers `/app/abonnement`), 20 trades après rechargement ; suppression d'un trade puis ajout accepté, 20 trades. |
+| CA-13 Pro puis résiliation | OK | Texte « Jusqu'à 20 trades. Le plan Pro lève cette limite. » ; paiement simulé → plan Pro, 21ᵉ trade accepté ; résiliation → plan Gratuit, 21 trades visibles, ajout refusé. La modification d'un trade existant reste possible. |
+| CA-14 pages protégées | OK | Sans session, `/app`, `/app/bilan`, `/app/trades/<id>`, `/app/compte`, `/app/abonnement` → `/connexion` ; export des données → 307. |
+| CA-15 (nouveau) frais payés | OK | Long 2 unités, 100 → 101, frais 2,40 : −0,40 ; bilan : taux 0 %, total −0,40, perte moyenne −0,40. Même trade, frais vides : +2,00. Frais `-1`, `abc`, `1,123456789`, `1e3`, `−1` : « Les frais doivent être un nombre positif ou nul (8 décimales au plus). » affiché sous le champ, champ marqué invalide, rien d'ajouté, paire / raison / valeur saisie conservées. Aussi vus : short avec 0,5 de frais → +9,50 ; frais 0 → +20,00 ; frais égaux au gain → 0,00 (neutre) ; « 1 000,5 » accepté → −980,50. |
+| CA-16 (nouveau) textes et aides | OK | Accueil : « Le gain ou la perte est calculé pour vous, frais déduits quand vous les saisissez. Les positions vendeuses sont prises en charge. » ; ni « vrai résultat » ni « ce que chacune vous a coûté » ; limite « Il ne compte pas les coûts de financement ni la liquidation des positions à effet de levier, et ne fait pas votre déclaration fiscale. » ; réponse « Non. Journal Crypto ne calcule pas de plus-value imposable… ». Formulaire : les trois aides (Paire, Quantité, Frais payés) au texte exact et visibles, exemple `BTC/EUR`, libellés « Date de clôture » (plus de « Date » seul), « Frais payés (facultatif) », « Sens de la position » avec ses deux choix. `/cgu` : phrase révisée présente, version 2026-12.2 (auparavant 2026-12). |
+
+### Point d'attention demandé : le formulaire de modification montre toujours les valeurs enregistrées
+Tous les cas passent.
+- **Après une modification** (sortie 150, frais 1,5, sens short, erreur « Émotion », raison) : la réouverture montre exactement ces valeurs.
+- **Saisie abandonnée par « Annuler »** (sortie 999, frais 77, sens, raison) : la réouverture montre 150 / 1,5 / short / raison enregistrée.
+- **Saisie abandonnée par retour arrière du navigateur** : mêmes valeurs enregistrées à la réouverture.
+- **Retour arrière puis « suivant »** : valeurs enregistrées.
+- **Erreur de validation** (sortie 0, frais −3) puis « Annuler » ou retour arrière : valeurs enregistrées à la réouverture, aucun message ni champ marqué en erreur.
+- **Après enregistrement, retour arrière vers le formulaire** : nouvelle valeur (160).
+- **Trade modifié dans un autre onglet** : le premier onglet, liste non rechargée, ouvre le formulaire avec la nouvelle valeur (170).
+- **Rechargement de la page après une saisie non enregistrée** : valeur enregistrée.
+- **Frais vidés** : champ vide à la réouverture.
+- **Très petites et très grandes valeurs** (0,00000001 ; 999999999999,99999999) : reprises à l'identique, résultat inchangé après réenregistrement.
+
+### Cas limites
+- **Champs vides** : chaque champ obligatoire a son message.
+- **Valeurs trop longues** : paire de 21 caractères et raison de 501 caractères refusées par le serveur, même en retirant la limite du champ.
+- **Caractères spéciaux** : `<b>"é'&` et une raison contenant `<script>` sont affichés comme du texte.
+- **Double clic sur « Ajouter »** : un seul trade créé.
+- **Décimal exact et arrondi** : 0,1 → 0,4 donne +0,30 ; +0,004 s'affiche 0,00.
+- **Clavier** : tabulation Paire → Sens → Prix d'entrée → Prix de sortie → Quantité → Frais payés → Date ; contour de focus visible sur « Frais payés » ; Entrée dans ce champ envoie le formulaire (−0,40 obtenu). Le champ est relié à son aide et à son erreur (`aria-describedby="aide-fees erreur-fees"`, erreur en `role=alert`).
+- **375 px** : accueil, `/app` (avec et sans erreurs), formulaire de modification et bilan sans débordement ni élément hors écran ; aides entières ; champ « Frais payés » 277×46 px ; modification faite à cette largeur ; carte « Rapport gain/perte » et titre du tableau visibles.
+- **Console du navigateur** : aucune erreur sur les parcours, hormis le 401 que le navigateur journalise quand une connexion est refusée (attendu).
+- **Accueil** : prix « 5 € par mois » et « Jusqu'à 20 trades », identiques à l'app ; aucun témoignage ni chiffre client ; chaque promesse correspond à une fonction vue marcher.
+- **`/app/compte`** : export avec les deux trades du compte, frais compris (`"fees":"2.40000000","result":"-0.40"`), rien de l'autre compte, ni jeton ni mot de passe. Après suppression : `/app` → `/connexion`, connexion refusée, réinscription avec la même adresse → 0 trade.
+- **Code** : pas de secret en dur, pas de `console.log` ; les seuls « TODO » sont les champs légaux « [À COMPLÉTER] » du socle (voir « Non couvert »).
+
+## Défauts
+1. [mineur] Le test e2e de CA-11 ne vérifie pas la partie révisée du critère — `e2e/trades.spec.ts`, test « CA-11 » : aucune assertion sur le titre « Résultat de vos trades, par erreur notée » (la chaîne n'apparaît nulle part dans `e2e/`). Attendu : le test échoue si le titre change. Observé : seules les lignes du tableau sont vérifiées. Le titre est bien affiché, vu à la main.
+2. [mineur] Le test e2e « rouvrir un trade déjà modifié… » ne couvre pas le retour arrière du navigateur — il vérifie la réouverture après enregistrement et après « Annuler », pas après `goBack()` ni après une erreur de validation. Attendu : ces cas protégés contre une régression. Observé : ils fonctionnent, mais seul le rejeu manuel le prouve.
+3. [mineur] Frais « 2,40 » réaffichés « 2,4 » dans le formulaire de modification — noter un trade avec 2,40 de frais, l'ouvrir : le champ montre « 2,4 ». Même valeur, zéro final perdu ; le résultat est correct.
+4. [mineur] Accueil, bénéfice « Un bilan honnête » : « Quatre chiffres » — le bilan affiche désormais aussi le rapport gain/perte. Rien de faux ni de promis à tort, et la spec ne demandait pas de modifier ce texte ; il est seulement en retard sur l'écran.
+5. [mineur] Trade inexistant ou appartenant à un autre : la page « Page introuvable » s'affiche bien, mais la réponse HTTP est 200 et non 404 (`/app/trades/<uuid inconnu>` et `/app/trades/abc`). Sans effet pour l'utilisateur, et ces pages sont hors indexation.
+
+## Non couvert
+- « Un trade enregistré avant cette révision a des frais à zéro » : pas de base antérieure à la révision pour l'observer. Seule lecture : la migration `drizzle/0002_abandoned_tattoo.sql` ajoute `fees numeric(28,8) DEFAULT '0' NOT NULL` avec une contrainte `>= 0`.
+- Paiement réel Stripe et envoi réel d'e-mails : testés en simulation seulement (E2E_MODE, boîte d'envoi locale).
+- États « Chargement… » : trop brefs en local pour être observés.
+- Pages légales : toujours en brouillon (champs « [À COMPLÉTER] », bandeau visible sur `/cgu`, `/confidentialite`, `/mentions-legales`). À remplir avant la mise en production ; hors périmètre de cette révision.
+- Navigateurs autres que Chromium, et lecteur d'écran réel : seuls les attributs d'accessibilité ont été vérifiés.
+- Décalage de fuseau horaire sur la date de clôture (tolérance « jusqu'au lendemain en temps universel ») : non rejoué.
