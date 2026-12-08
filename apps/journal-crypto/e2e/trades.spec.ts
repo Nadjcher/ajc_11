@@ -230,3 +230,37 @@ test("les libellés des prix ne portent aucun symbole de monnaie", async ({ page
   expect(labels.some((l) => l.startsWith("Prix de sortie"))).toBe(true);
   expect(labels.join(" ")).not.toMatch(/[€$£]|USD|EUR/);
 });
+
+test("des montants énormes ne cassent ni la liste ni le bilan sur un écran de 375 px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await signUp(page, "Max");
+  const max = "999999999999.99999999";
+  await addTrade(page, { pair: "W".repeat(20), entry: max, exit: "1", quantity: max });
+  await addTrade(page, { pair: "M".repeat(20), side: "Vente", entry: max, exit: "0.00000001", quantity: max });
+  await addTrade(page, { pair: "BTC/USDT" });
+
+  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  /** Aucun élément visible ne dépasse du bord droit de l'écran. */
+  const horsEcran = () =>
+    page.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length);
+
+  // Le résultat est juste, au chiffre près, et la colonne paire / sens / date reste lisible.
+  await expect(resultat(page).nth(1)).toHaveText("+999\u202f999\u202f999\u202f999\u202f999\u202f999\u202f970\u202f000,00");
+  await expect(resultat(page).nth(2)).toHaveText("−999\u202f999\u202f999\u202f998\u202f999\u202f999\u202f980\u202f000,00");
+  expect(await deborde()).toBe(false);
+  expect(await horsEcran()).toBe(0);
+  for (const ligne of await trades(page).all()) {
+    const infos = await ligne.locator("div").first().boundingBox();
+    expect(infos!.width).toBeGreaterThan(180);
+    expect((await ligne.boundingBox())!.height).toBeLessThan(260);
+  }
+
+  await page.goto("/app/bilan");
+  await expect(page.getByTestId("nombre")).toHaveText("3");
+  expect(await deborde()).toBe(false);
+  expect(await horsEcran()).toBe(0);
+  // Dans le tableau, le nombre de trades et le résultat ne se touchent pas.
+  const cellules = page.getByTestId("erreur-aucune").locator("td");
+  const [nombre, total] = [await cellules.nth(0).boundingBox(), await cellules.nth(1).locator("span").boundingBox()];
+  expect(total!.x - (nombre!.x + nombre!.width)).toBeGreaterThanOrEqual(8);
+});

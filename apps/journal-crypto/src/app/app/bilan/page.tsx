@@ -47,9 +47,9 @@ async function Summary() {
     <>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {figures.map((figure) => (
-          <div key={figure.testId} className="rounded border border-stone-200 bg-white p-3">
+          <div key={figure.testId} className="min-w-0 rounded border border-stone-200 bg-white p-3">
             <dt className="text-sm text-stone-700">{figure.label}</dt>
-            <dd data-testid={figure.testId} className="text-xl">{figure.value}</dd>
+            <dd data-testid={figure.testId} className="break-all text-xl">{figure.value}</dd>
           </div>
         ))}
       </dl>
@@ -60,16 +60,16 @@ async function Summary() {
           <thead>
             <tr className="text-sm text-stone-700">
               <th scope="col" className="py-2 font-normal">Erreur</th>
-              <th scope="col" className="py-2 text-right font-normal">Trades</th>
-              <th scope="col" className="py-2 text-right font-normal">Résultat cumulé</th>
+              <th scope="col" className="py-2 pl-3 text-right font-normal">Trades</th>
+              <th scope="col" className="py-2 pl-3 text-right font-normal">Résultat cumulé</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200">
             {summary.byMistake.map((row) => (
               <tr key={row.mistake} data-testid={`erreur-${row.mistake}`}>
                 <th scope="row" className="py-2 font-normal">{MISTAKE_LABELS[row.mistake]}</th>
-                <td className="py-2 text-right tabular-nums">{row.count}</td>
-                <td className="py-2 text-right"><Result value={row.total} /></td>
+                <td className="py-2 pl-3 text-right tabular-nums">{row.count}</td>
+                <td className="py-2 pl-3 text-right"><Result value={row.total} /></td>
               </tr>
             ))}
           </tbody>

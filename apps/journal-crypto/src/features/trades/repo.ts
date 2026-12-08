@@ -9,6 +9,8 @@ import { trades } from "./table";
 const result = sql`(case when ${trades.side} = 'achat'
   then (${trades.exitPrice} - ${trades.entryPrice}) * ${trades.quantity}
   else (${trades.entryPrice} - ${trades.exitPrice}) * ${trades.quantity} end)`;
+/** Le résultat au centime, tel qu'affiché : c'est lui qui dit si un trade est gagnant, perdant ou neutre. */
+const cents = sql`round(${result}, 2)`;
 const money = (expression: unknown) => sql<string>`round(coalesce(${expression}, 0), 2)::text`;
 
 const columns = {
@@ -105,10 +107,10 @@ export async function getSummary(db: Db, userId: string): Promise<Summary> {
   const [overall] = await db
     .select({
       count: count(),
-      wins: sql<number>`count(*) filter (where ${result} > 0)::int`,
+      wins: sql<number>`count(*) filter (where ${cents} > 0)::int`,
       total: money(sql`sum(${result})`),
-      averageGain: money(sql`avg(${result}) filter (where ${result} > 0)`),
-      averageLoss: money(sql`avg(${result}) filter (where ${result} < 0)`),
+      averageGain: money(sql`avg(${result}) filter (where ${cents} > 0)`),
+      averageLoss: money(sql`avg(${result}) filter (where ${cents} < 0)`),
     })
     .from(trades)
     .where(mine);

@@ -55,8 +55,8 @@ async function Dashboard() {
           <ul className="divide-y divide-stone-200 border-y border-stone-200">
             {trades.map((trade) => (
               <li key={trade.id} data-testid="trade" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="break-words">
+                <div className="min-w-[60%] flex-1">
+                  <p className="break-all">
                     <span className="font-semibold">{trade.pair}</span>{" "}
                     <span className="text-stone-700">· {trade.side === "achat" ? "Achat" : "Vente"} · {formatDay(trade.tradedOn)}</span>
                   </p>

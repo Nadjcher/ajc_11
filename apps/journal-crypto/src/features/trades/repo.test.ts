@@ -76,6 +76,16 @@ describe("bilan", () => {
     expect(await getSummary(db, u)).toMatchObject({ count: 2, winRate: 50, averageGain: "10.00", averageLoss: "0.00" });
   });
 
+  test("un résultat inférieur au demi-centime est neutre, dans la liste comme dans le bilan", async () => {
+    const u = await newUser();
+    const tiny = await add(u, trade({ entryPrice: "1", exitPrice: "1.004", quantity: "1" }));
+    await add(u, trade({ entryPrice: "1", exitPrice: "0.996", quantity: "1" }));
+    await add(u, worth(10));
+    expect(tiny.result).toBe("0.00");
+    // Affichés 0,00 : ni gagnants ni perdants. Seul le trade à +10 compte comme gain.
+    expect(await getSummary(db, u)).toMatchObject({ count: 3, winRate: 33, averageGain: "10.00", averageLoss: "0.00", total: "10.00" });
+  });
+
   test("que des pertes : aucun gain moyen inventé", async () => {
     const u = await newUser();
     for (const result of [-5, -15]) await add(u, worth(result));
