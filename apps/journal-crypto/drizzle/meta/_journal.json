@@ -15,6 +15,13 @@
       "when": 1796720460123,
       "tag": "0001_happy_spacker_dave",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796739348789,
+      "tag": "0002_abandoned_tattoo",
+      "breakpoints": true
     }
   ]
 }

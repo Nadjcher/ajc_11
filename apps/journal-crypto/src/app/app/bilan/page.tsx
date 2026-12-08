@@ -5,6 +5,7 @@ import { requireUser } from "@/auth/session";
 import { ui } from "@/components/ui";
 import { getDb } from "@/db";
 import { MISTAKE_LABELS } from "@/features/trades/input";
+import { formatRatio } from "@/features/trades/format";
 import { getSummary } from "@/features/trades/repo";
 import { Result } from "@/features/trades/Result";
 
@@ -41,6 +42,7 @@ async function Summary() {
     { label: "Taux de réussite", testId: "taux", value: <span className="font-semibold tabular-nums">{summary.winRate} %</span> },
     { label: "Gain moyen", testId: "gain-moyen", value: <Result value={summary.averageGain} /> },
     { label: "Perte moyenne", testId: "perte-moyenne", value: <Result value={summary.averageLoss} /> },
+    { label: "Rapport gain/perte", testId: "rapport", value: <span className="font-semibold tabular-nums">{formatRatio(summary.ratio)}</span> },
   ];
 
   return (
@@ -55,7 +57,7 @@ async function Summary() {
       </dl>
 
       <section className="grid gap-2">
-        <h2 className="text-lg font-semibold">Ce que vos erreurs vous coûtent</h2>
+        <h2 className="text-lg font-semibold">Résultat de vos trades, par erreur notée</h2>
         <table className="w-full border-y border-line text-left">
           <thead>
             <tr className="text-sm text-dim">
@@ -76,7 +78,7 @@ async function Summary() {
         </table>
       </section>
 
-      <p className="text-sm text-dim">Montants supposés dans une même monnaie, hors frais.</p>
+      <p className="text-sm text-dim">Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis.</p>
     </>
   );
 }

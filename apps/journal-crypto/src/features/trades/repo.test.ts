@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { createLocalDb, type Db } from "@/db";
 import { user } from "@/db/schema";
-import { formatDay, formatDecimal, formatResult, resultSign } from "./format";
+import { formatDay, formatDecimal, formatRatio, formatResult, resultSign } from "./format";
 import { latestDay, tradeInput, type TradeInput } from "./input";
 import { createTrade, deleteTrade, getSummary, getTrade, listTrades, updateTrade, type Trade } from "./repo";
 
@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 function trade(overrides: Partial<TradeInput> = {}): TradeInput {
-  return { pair: "BTC/USDT", side: "achat", entryPrice: "100", exitPrice: "110", quantity: "2", tradedOn: "2026-01-15", reason: "", mistake: "aucune", ...overrides };
+  return { pair: "BTC/USDT", side: "achat", entryPrice: "100", exitPrice: "110", quantity: "2", fees: "0", tradedOn: "2026-01-15", reason: "", mistake: "aucune", ...overrides };
 }
 /** Un achat d'une unité entré à 100 dont le résultat vaut `result`. */
 const worth = (result: number, overrides: Partial<TradeInput> = {}) => trade({ quantity: "1", exitPrice: String(100 + result), ...overrides });
@@ -59,9 +59,65 @@ describe("calcul du résultat", () => {
   });
 });
 
+describe("frais", () => {
+  test("les frais sont déduits du résultat, pour une position longue comme pour une courte", async () => {
+    const u = await newUser();
+    // +2,00 brut, 2,40 de frais : le trade « gagnant » est perdant.
+    expect((await add(u, trade({ exitPrice: "101", fees: "2.40" }))).result).toBe("-0.40");
+    expect((await add(u, trade({ side: "vente", exitPrice: "90", quantity: "1", fees: "0.5" }))).result).toBe("9.50");
+    expect((await add(u, trade({ exitPrice: "101" }))).result).toBe("2.00");
+  });
+
+  test("le bilan part du résultat net : un trade mangé par ses frais compte comme perdant", async () => {
+    const u = await newUser();
+    await add(u, trade({ exitPrice: "101", fees: "2.40" }));
+    await add(u, worth(10, { fees: "1" }));
+    const summary = await getSummary(db, u);
+    expect(summary).toMatchObject({ count: 2, total: "8.60", winRate: 50, averageGain: "9.00", averageLoss: "-0.40", ratio: "22.50" });
+  });
+
+  test("saisie : vide vaut zéro, virgule acceptée, négatif ou texte refusés ; la base refuse aussi", async () => {
+    const base = { pair: "BTC/EUR", side: "achat", entryPrice: "100", exitPrice: "110", quantity: "1", tradedOn: "2026-01-15" };
+    expect(tradeInput.parse(base).fees).toBe("0");
+    expect(tradeInput.parse({ ...base, fees: "  " }).fees).toBe("0");
+    expect(tradeInput.parse({ ...base, fees: "0" }).fees).toBe("0");
+    expect(tradeInput.parse({ ...base, fees: "2,40" }).fees).toBe("2.40");
+    for (const fees of ["-1", "abc", "1.123456789"]) {
+      const result = tradeInput.safeParse({ ...base, fees });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]).toMatchObject({ path: ["fees"], message: "Les frais doivent être un nombre positif ou nul (8 décimales au plus)." });
+    }
+    const u = await newUser();
+    await expect(add(u, trade({ fees: "-1" }))).rejects.toThrow();
+  });
+});
+
+describe("rapport gain/perte", () => {
+  test("gain moyen ÷ perte moyenne en valeur absolue, deux décimales", async () => {
+    const u = await newUser();
+    for (const result of [20, -10, 30]) await add(u, worth(result));
+    expect((await getSummary(db, u)).ratio).toBe("2.50");
+    expect(formatRatio("2.50")).toBe("2,50");
+  });
+
+  test("sans trade gagnant ou sans trade perdant : pas de rapport, pas de division par zéro", async () => {
+    const gains = await newUser();
+    await add(gains, worth(20));
+    expect((await getSummary(db, gains)).ratio).toBeNull();
+    const pertes = await newUser();
+    await add(pertes, worth(-20));
+    expect((await getSummary(db, pertes)).ratio).toBeNull();
+    const neutre = await newUser();
+    await add(neutre, worth(0));
+    expect((await getSummary(db, neutre)).ratio).toBeNull();
+    expect((await getSummary(db, await newUser())).ratio).toBeNull();
+    expect(formatRatio(null)).toBe("—");
+  });
+});
+
 describe("bilan", () => {
   test("sans trade : tout est à zéro", async () => {
-    expect(await getSummary(db, await newUser())).toEqual({ count: 0, total: "0.00", winRate: 0, averageGain: "0.00", averageLoss: "0.00", byMistake: [] });
+    expect(await getSummary(db, await newUser())).toEqual({ count: 0, total: "0.00", winRate: 0, averageGain: "0.00", averageLoss: "0.00", ratio: null, byMistake: [] });
   });
 
   test("résultat total, taux de réussite, gain moyen, perte moyenne", async () => {
@@ -185,7 +241,7 @@ describe("validation de la saisie", () => {
 
   test("nettoie : majuscules, virgule décimale, valeurs par défaut", () => {
     expect(tradeInput.parse(form)).toEqual({
-      pair: "BTC/USDT", side: "achat", entryPrice: "100", exitPrice: "110.5", quantity: "0.5", tradedOn: "2026-01-15", reason: "", mistake: "aucune",
+      pair: "BTC/USDT", side: "achat", entryPrice: "100", exitPrice: "110.5", quantity: "0.5", fees: "0", tradedOn: "2026-01-15", reason: "", mistake: "aucune",
     });
   });
 

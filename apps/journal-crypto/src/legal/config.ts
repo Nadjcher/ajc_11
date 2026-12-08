@@ -11,7 +11,7 @@ export const APP_NAME: string = "Journal Crypto";
  * Version des conditions générales. À changer à chaque modification du texte de /cgu :
  * elle est enregistrée avec la date d'acceptation de chaque compte, pour savoir quel texte a été accepté.
  */
-export const TERMS_VERSION = "2026-12";
+export const TERMS_VERSION = "2026-12.2";
 
 export const legal = {
   /** Ce que fait le service, en une phrase (article « Objet » des conditions). */

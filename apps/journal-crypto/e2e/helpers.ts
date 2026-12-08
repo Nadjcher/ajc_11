@@ -83,19 +83,21 @@ export const formReady = (page: Page) => expect(page.locator("form[data-ready=tr
  * Un champ du formulaire de trade visible. Après une navigation interne, la page précédente reste
  * dans le DOM, masquée, avec ses propres champs : on ne cible que le formulaire affiché.
  */
-export const champ = (page: Page, label: string) => page.locator("form[data-ready]:visible").getByLabel(label, { exact: label === "Date" });
+export const champ = (page: Page, label: string) => page.locator("form[data-ready]:visible").getByLabel(label);
 
-export type TradeEntry = { pair?: string; side?: "Achat" | "Vente"; entry?: string; exit?: string; quantity?: string; date?: string; reason?: string; mistake?: string };
+export type TradeEntry = { pair?: string; side?: "Achat" | "Vente"; entry?: string; exit?: string; quantity?: string; fees?: string; date?: string; reason?: string; mistake?: string };
+const SIDES = { Achat: "Achat puis revente (long)", Vente: "Vente à découvert (short)" };
 
 /** Remplit le formulaire de trade visible, sans l'envoyer. Par défaut : achat de 2 BTC/USDT, 100 → 110, soit +20,00. */
 export async function fillTrade(page: Page, t: TradeEntry = {}) {
   await formReady(page);
   await champ(page, "Paire").fill(t.pair ?? "BTC/USDT");
-  await champ(page, "Sens").selectOption({ label: t.side ?? "Achat" });
+  await champ(page, "Sens de la position").selectOption({ label: SIDES[t.side ?? "Achat"] });
   await champ(page, "Prix d'entrée").fill(t.entry ?? "100");
   await champ(page, "Prix de sortie").fill(t.exit ?? "110");
   await champ(page, "Quantité").fill(t.quantity ?? "2");
-  if (t.date !== undefined) await champ(page, "Date").fill(t.date);
+  if (t.fees !== undefined) await champ(page, "Frais payés").fill(t.fees);
+  if (t.date !== undefined) await champ(page, "Date de clôture").fill(t.date);
   if (t.reason !== undefined) await champ(page, "Raison de l'entrée").fill(t.reason);
   if (t.mistake !== undefined) await champ(page, "Erreur commise").selectOption({ label: t.mistake });
 }

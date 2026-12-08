@@ -18,7 +18,7 @@ export default function Page() {
         <h2>1 bis. Ce que le service n&apos;est pas</h2>
         <p>
           {APP_NAME} est un outil de prise de notes et de calcul. Les résultats affichés sont calculés à partir des seules
-          valeurs que vous saisissez (prix d&apos;entrée, prix de sortie, quantité), sans frais, sans effet de levier et sans
+          valeurs que vous saisissez (prix d&apos;entrée, prix de sortie, quantité, frais), sans coût de financement ni liquidation des positions à effet de levier, et sans
           conversion entre devises. Ils ne constituent ni un relevé de compte, ni un document fiscal, ni un conseil en
           investissement. Le trading de cryptomonnaies comporte un risque de perte en capital.
         </p>

@@ -10,12 +10,15 @@ test("CA-1 : sans trade, la liste invite à noter le premier", async ({ page }) 
   await expect(trades(page)).toHaveCount(0);
 });
 
-test("CA-2 : un achat de 2 unités entré à 100 et sorti à 110 affiche +20,00", async ({ page }) => {
+test("CA-2 : une position longue de 2 unités entrée à 100 et sortie à 110 affiche « Long » et +20,00", async ({ page }) => {
   await signUp(page, "Bea");
-  await addTrade(page, { pair: "btc/usdt", side: "Achat", entry: "100", exit: "110", quantity: "2" });
+  // « Achat puis revente (long) » est le choix proposé par défaut.
+  await expect(champ(page, "Sens de la position")).toHaveValue("achat");
+  await expect(champ(page, "Sens de la position").locator("option:checked")).toHaveText("Achat puis revente (long)");
+  await addTrade(page, { pair: "btc/eur", side: "Achat", entry: "100", exit: "110", quantity: "2" });
   await expect(page.getByText(VIDE)).toHaveCount(0);
-  await expect(trades(page).first()).toContainText("BTC/USDT");
-  await expect(trades(page).first()).toContainText("Achat");
+  await expect(trades(page).first()).toContainText("BTC/EUR");
+  await expect(trades(page).first().getByTestId("sens")).toHaveText("Long");
   await expect(resultat(page)).toHaveText("+20,00");
   // Le formulaire est prêt pour le trade suivant.
   await expect(champ(page, "Paire")).toHaveValue("");
@@ -25,10 +28,10 @@ test("CA-2 : un achat de 2 unités entré à 100 et sorti à 110 affiche +20,00"
   await expect(resultat(page)).toHaveText("+20,00");
 });
 
-test("CA-3 : une vente de 2 unités entrée à 100 et sortie à 110 affiche −20,00", async ({ page }) => {
+test("CA-3 : une vente à découvert de 2 unités entrée à 100 et sortie à 110 affiche « Short » et −20,00", async ({ page }) => {
   await signUp(page, "Cléo");
   await addTrade(page, { side: "Vente", entry: "100", exit: "110", quantity: "2" });
-  await expect(trades(page).first()).toContainText("Vente");
+  await expect(trades(page).first().getByTestId("sens")).toHaveText("Short");
   await expect(resultat(page)).toHaveText("−20,00");
   // Et une vente rachetée plus bas est un gain.
   await addTrade(page, { side: "Vente", entry: "100", exit: "90,5", quantity: "2" });
@@ -54,7 +57,7 @@ test("CA-4 : paire vide, prix à zéro ou date future sont refusés, la saisie e
   // Corriger suffit : pas besoin de tout retaper.
   await champ(page, "Paire").fill("ETH/USDT");
   await champ(page, "Prix d'entrée").fill("100");
-  await champ(page, "Date").fill("2026-01-15");
+  await champ(page, "Date de clôture").fill("2026-01-15");
   await page.getByRole("button", { name: "Ajouter" }).click();
   await expect(trades(page)).toHaveCount(1);
   await expect(resultat(page)).toHaveText("+30,00");
@@ -172,10 +175,19 @@ test("CA-10 : le bilan de trois trades à +20, −10 et +30", async ({ page }) =
   await expect(page.getByTestId("taux")).toHaveText("67 %");
   await expect(page.getByTestId("gain-moyen")).toHaveText("+25,00");
   await expect(page.getByTestId("perte-moyenne")).toHaveText("−10,00");
-  await expect(page.getByText("Montants supposés dans une même monnaie, hors frais.")).toBeVisible();
+  await expect(page.getByTestId("rapport")).toHaveText("2,50");
+  await expect(page.getByText("Montants supposés dans une même monnaie, frais déduits quand vous les avez saisis.")).toBeVisible();
 });
 
-test("CA-11 : le bilan chiffre ce que coûte chaque type d'erreur", async ({ page }) => {
+test("CA-10 : sans trade perdant, le rapport gain/perte affiche un tiret", async ({ page }) => {
+  await signUp(page, "Hugo");
+  for (const result of [20, 30]) await addTrade(page, worth(result));
+  await page.goto("/app/bilan");
+  await expect(page.getByTestId("gain-moyen")).toHaveText("+25,00");
+  await expect(page.getByTestId("rapport")).toHaveText("—");
+});
+
+test("CA-11 : le bilan donne le résultat des trades par erreur notée", async ({ page }) => {
   await signUp(page, "Igor");
   await addTrade(page, worth(-10, { mistake: "Pas de plan" }));
   await addTrade(page, worth(-5, { mistake: "Pas de plan" }));
@@ -214,12 +226,12 @@ test("la date proposée par défaut est celle du jour", async ({ page }) => {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   });
-  await expect(champ(page, "Date")).toHaveValue(today);
+  await expect(champ(page, "Date de clôture")).toHaveValue(today);
   await addTrade(page);
   const [y, m, d] = today.split("-");
   await expect(trades(page).first()).toContainText(`${d}/${m}/${y}`);
   // Après un ajout, la date revient à aujourd'hui pour le trade suivant.
-  await expect(champ(page, "Date")).toHaveValue(today);
+  await expect(champ(page, "Date de clôture")).toHaveValue(today);
 });
 
 test("les libellés des prix ne portent aucun symbole de monnaie", async ({ page }) => {
@@ -298,4 +310,61 @@ test("des montants énormes ne cassent ni la liste ni le bilan sur un écran de 
   await formReady(page);
   expect((await lignes("[data-testid=sens]")).map((sens) => sens.length)).toEqual([1, 1, 1]);
   for (const ligne of (await lignes("[data-testid=resultat]")).flat()) expect(ligne.trim()).toMatch(/^[+−]?\d{1,3}(\u202f\d{3})*(,\d{2})?$/);
+});
+
+test("CA-15 : les frais sont déduits du résultat ; vides ils valent zéro ; négatifs ou mal formés ils sont refusés", async ({ page }) => {
+  await signUp(page, "Fred");
+  // +2,00 brut, 2,40 de frais : le trade est perdant.
+  await addTrade(page, { entry: "100", exit: "101", quantity: "2", fees: "2,40" });
+  await expect(resultat(page).first()).toHaveText("−0,40");
+  await page.goto("/app/bilan");
+  await expect(page.getByTestId("total")).toHaveText("−0,40");
+  await expect(page.getByTestId("taux")).toHaveText("0 %");
+  await expect(page.getByTestId("perte-moyenne")).toHaveText("−0,40");
+
+  // Le même trade sans frais saisis.
+  await page.goto("/app");
+  await addTrade(page, { entry: "100", exit: "101", quantity: "2" });
+  await expect(resultat(page).first()).toHaveText("+2,00");
+
+  for (const fees of ["-1", "abc"]) {
+    await fillTrade(page, { pair: "ETH/EUR", fees });
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await expect(erreur(page, "fees")).toHaveText("Les frais doivent être un nombre positif ou nul (8 décimales au plus).");
+    await expect(champ(page, "Frais payés")).toHaveAttribute("aria-invalid", "true");
+    await expect(champ(page, "Paire")).toHaveValue("ETH/EUR");
+    await expect(champ(page, "Frais payés")).toHaveValue(fees);
+    await expect(trades(page)).toHaveCount(2);
+  }
+  // Une vente à découvert paie aussi ses frais.
+  await addTrade(page, { side: "Vente", entry: "100", exit: "90", quantity: "1", fees: "0.5" });
+  await expect(resultat(page).first()).toHaveText("+9,50");
+});
+
+test("rouvrir un trade déjà modifié montre les valeurs enregistrées, pas la saisie précédente", async ({ page }) => {
+  await signUp(page, "Zoé");
+  await addTrade(page, { pair: "ZZ/EUR", fees: "1" });
+  await page.getByRole("link", { name: "Modifier ZZ/EUR" }).click();
+  await expect(page).toHaveURL(/\/app\/trades\//);
+  await formReady(page);
+  await expect(champ(page, "Frais payés")).toHaveValue("1");
+  await champ(page, "Prix de sortie").fill("150");
+  await champ(page, "Frais payés").fill("");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(resultat(page)).toHaveText("+100,00");
+
+  await page.getByRole("link", { name: "Modifier ZZ/EUR" }).click();
+  await expect(page).toHaveURL(/\/app\/trades\//);
+  await formReady(page);
+  await expect(champ(page, "Prix de sortie")).toHaveValue("150");
+  await expect(champ(page, "Frais payés")).toHaveValue("");
+  // Une saisie abandonnée ne revient pas non plus à la visite suivante.
+  await champ(page, "Prix de sortie").fill("999");
+  await page.getByRole("link", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await page.getByRole("link", { name: "Modifier ZZ/EUR" }).click();
+  await expect(page).toHaveURL(/\/app\/trades\//);
+  await formReady(page);
+  await expect(champ(page, "Prix de sortie")).toHaveValue("150");
 });

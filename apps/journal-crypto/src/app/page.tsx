@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 // Chaque bénéfice correspond à une fonction livrée : rien n'est promis que l'app ne fasse pas.
 const benefits = [
   {
-    title: "Votre vrai résultat, sans tableur",
-    text: "Vous saisissez la paire, le sens, les prix et la quantité. Le gain ou la perte est calculé pour vous, à l'achat comme à la vente à découvert.",
+    title: "Votre résultat, sans tableur",
+    text: "Vous saisissez la paire, le sens, les prix et la quantité. Le gain ou la perte est calculé pour vous, frais déduits quand vous les saisissez. Les positions vendeuses sont prises en charge.",
   },
   {
-    title: "Ce que chaque erreur vous coûte",
-    text: "Pas de plan, sortie trop tardive, position trop grosse, émotion : vous notez l'erreur commise, le bilan additionne ce que chacune vous a coûté.",
+    title: "Vos trades, erreur par erreur",
+    text: "Pas de plan, sortie trop tardive, position trop grosse, émotion : vous notez l'erreur commise, le bilan additionne le résultat des trades où vous l'avez notée.",
   },
   {
     title: "Un bilan honnête",
@@ -38,7 +38,7 @@ const limits = [
   "Il ne donne aucun conseil et aucun signal d'achat ou de vente.",
   "Il note les trades clôturés, pas les positions encore ouvertes.",
   "Il suppose que tous vos trades sont dans la même monnaie, sans conversion.",
-  "Il ne compte ni les frais ni l'effet de levier, et ne fait pas votre déclaration fiscale.",
+  "Il ne compte pas les coûts de financement ni la liquidation des positions à effet de levier, et ne fait pas votre déclaration fiscale.",
 ];
 
 const questions = [
@@ -57,6 +57,10 @@ const questions = [
   {
     q: "Est-ce que ça va me faire gagner ?",
     a: "Pas tout seul. Un journal ne prédit rien : il vous montre vos erreurs répétées. Ce que vous en faites vous appartient.",
+  },
+  {
+    q: "Puis-je m'en servir pour mes impôts ?",
+    a: "Non. Journal Crypto ne calcule pas de plus-value imposable et ne remplace ni un outil de déclaration ni un professionnel.",
   },
   {
     q: "Et si j'arrête de payer ?",

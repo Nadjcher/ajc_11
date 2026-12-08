@@ -7,13 +7,13 @@ import { trades } from "./table";
 
 /**
  * Résultat d'un trade, calculé par la base en décimal exact puis arrondi au centime.
- * Achat : sortie − entrée. Vente : entrée − sortie.
+ * Position longue (achat) : sortie − entrée. Position courte (vente à découvert) : entrée − sortie. Frais déduits dans les deux cas.
  * Tout le bilan part de ce montant au centime, celui que la liste affiche : le total du bilan
  * est donc toujours la somme exacte des résultats visibles, et un trade affiché 0,00 est neutre.
  */
 const result = sql`round((case when ${trades.side} = 'achat'
   then (${trades.exitPrice} - ${trades.entryPrice}) * ${trades.quantity}
-  else (${trades.entryPrice} - ${trades.exitPrice}) * ${trades.quantity} end), 2)`;
+  else (${trades.entryPrice} - ${trades.exitPrice}) * ${trades.quantity} end) - ${trades.fees}, 2)`;
 const money = (expression: unknown) => sql<string>`round(coalesce(${expression}, 0), 2)::text`;
 
 const columns = {
@@ -23,6 +23,7 @@ const columns = {
   entryPrice: trades.entryPrice,
   exitPrice: trades.exitPrice,
   quantity: trades.quantity,
+  fees: trades.fees,
   tradedOn: trades.tradedOn,
   reason: trades.reason,
   mistake: sql<Mistake>`${trades.mistake}`,
@@ -36,10 +37,11 @@ export type Trade = {
   entryPrice: string;
   exitPrice: string;
   quantity: string;
+  fees: string;
   tradedOn: string;
   reason: string;
   mistake: Mistake;
-  /** Texte décimal à deux décimales, par exemple "-20.00". */
+  /** Frais déduits. Texte décimal à deux décimales, par exemple "-20.00". */
   result: string;
 };
 
@@ -100,6 +102,8 @@ export type Summary = {
   winRate: number;
   averageGain: string;
   averageLoss: string;
+  /** Gain moyen ÷ perte moyenne en valeur absolue, deux décimales. Null sans trade gagnant ou sans trade perdant. */
+  ratio: string | null;
   /** Une ligne par type d'erreur rencontré, dans l'ordre de la liste. */
   byMistake: { mistake: Mistake; count: number; total: string }[];
 };
@@ -114,6 +118,8 @@ export async function getSummary(db: Db, userId: string): Promise<Summary> {
       total: money(sql`sum(${result})`),
       averageGain: money(sql`avg(${result}) filter (where ${result} > 0)`),
       averageLoss: money(sql`avg(${result}) filter (where ${result} < 0)`),
+      // Les moyennes sont arrondies au centime avant la division : le rapport se recalcule à la main à partir de ce qui est affiché.
+      ratio: sql<string | null>`round(round(avg(${result}) filter (where ${result} > 0), 2) / nullif(abs(round(avg(${result}) filter (where ${result} < 0), 2)), 0), 2)::text`,
     })
     .from(trades)
     .where(mine);
@@ -129,6 +135,7 @@ export async function getSummary(db: Db, userId: string): Promise<Summary> {
     winRate: overall.count === 0 ? 0 : Math.round((100 * overall.wins) / overall.count),
     averageGain: overall.averageGain,
     averageLoss: overall.averageLoss,
+    ratio: overall.ratio,
     byMistake: MISTAKES.flatMap((mistake) => groups.filter((group) => group.mistake === mistake)),
   };
 }

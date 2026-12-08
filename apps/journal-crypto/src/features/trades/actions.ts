@@ -11,7 +11,7 @@ import { getBilling } from "@/lib/billing";
 import { tradeInput, type TradeField, type TradeInput } from "./input";
 import * as repo from "./repo";
 
-const FIELDS: TradeField[] = ["pair", "side", "entryPrice", "exitPrice", "quantity", "tradedOn", "reason", "mistake"];
+const FIELDS: TradeField[] = ["pair", "side", "entryPrice", "exitPrice", "quantity", "fees", "tradedOn", "reason", "mistake"];
 
 export type Values = Partial<Record<TradeField, string>>;
 export type FormState = {
@@ -68,7 +68,8 @@ export async function updateTradeAction(_previous: FormState, formData: FormData
   const updated = await repo.updateTrade(await getDb(), user.id, id.data, parsed);
   if (!updated) return { errors: {}, error: "Ce trade est introuvable.", values };
 
-  revalidatePath("/app");
+  // La liste, le bilan et la page de modification de chaque trade affichent ces données.
+  revalidatePath("/app", "layout");
   redirect("/app");
 }
 

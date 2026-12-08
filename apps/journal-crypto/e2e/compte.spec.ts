@@ -69,7 +69,7 @@ test("Mon compte affiche la preuve d'acceptation et permet de télécharger ses 
   await addTrade(page, { pair: "ETH/USDT" });
   await ouvrirCompte(page);
   await expect(page.getByTestId("email")).toHaveText(email);
-  await expect(page.getByTestId("conditions")).toContainText(/version \d{4}-\d{2}, acceptées le \d/);
+  await expect(page.getByTestId("conditions")).toContainText(/version \d{4}-\d{2}(\.\d+)?, acceptées le \d/);
 
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Télécharger mes données" }).click()]);
   expect(download.suggestedFilename()).toBe("mes-donnees.json");
@@ -80,7 +80,7 @@ test("Mon compte affiche la preuve d'acceptation et permet de télécharger ses 
   const data = JSON.parse(text);
 
   expect(data.account).toMatchObject({ name: "Olga", email });
-  expect(data.account.termsVersion).toMatch(/^\d{4}-\d{2}$/);
+  expect(data.account.termsVersion).toMatch(/^\d{4}-\d{2}(\.\d+)?$/);
   expect(data.data.trades.map((t: { pair: string }) => t.pair)).toEqual(["ETH/USDT"]);
   expect(data.data.session.length).toBeGreaterThan(0);
   expect(text).not.toContain("SECRET");

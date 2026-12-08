@@ -36,8 +36,15 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
     state.errors[field] && (
       <p id={`erreur-${field}`} role="alert" data-testid={`erreur-${field}`} className={ui.error}>{state.errors[field]}</p>
     );
-  const invalid = (field: TradeField) =>
-    state.errors[field] ? { "aria-invalid": true, "aria-describedby": `erreur-${field}` } : {};
+  // L'aide est reliée au champ comme le message d'erreur : un lecteur d'écran lit les deux.
+  const described = (field: TradeField, hint = false) => {
+    const ids = [hint && `aide-${field}`, state.errors[field] && `erreur-${field}`].filter(Boolean).join(" ");
+    return { ...(state.errors[field] ? { "aria-invalid": true } : {}), ...(ids ? { "aria-describedby": ids } : {}) };
+  };
+  const invalid = (field: TradeField) => described(field);
+  const hint = (field: TradeField, text: string) => (
+    <p id={`aide-${field}`} data-testid={`aide-${field}`} className="text-xs text-dim">{text}</p>
+  );
 
   return (
     <form action={formAction} data-ready={hydrated} noValidate className="grid gap-3 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel">
@@ -46,16 +53,17 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
         <div className="grid gap-1">
           <label className={ui.label}>
             Paire
-            <input name="pair" {...invalid("pair")} className={ui.field} maxLength={MAX_PAIR} placeholder="BTC/USDT" autoComplete="off" autoCapitalize="characters" defaultValue={values.pair ?? ""} />
+            <input name="pair" {...described("pair", true)} className={ui.field} maxLength={MAX_PAIR} placeholder="BTC/EUR" autoComplete="off" autoCapitalize="characters" defaultValue={values.pair ?? ""} />
           </label>
+          {hint("pair", "Paire cotée en euro, en dollar ou en stablecoin (par exemple BTC/EUR). Gardez la même monnaie pour tous vos trades.")}
           {message("pair")}
         </div>
         <div className="grid gap-1">
           <label className={ui.label}>
-            Sens
+            Sens de la position
             <select name="side" {...invalid("side")} className={ui.field} defaultValue={values.side ?? "achat"}>
-              <option value="achat">Achat</option>
-              <option value="vente">Vente</option>
+              <option value="achat">Achat puis revente (long)</option>
+              <option value="vente">Vente à découvert (short)</option>
             </select>
           </label>
           {message("side")}
@@ -77,13 +85,22 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
         <div className="grid gap-1">
           <label className={ui.label}>
             Quantité
-            <input name="quantity" {...invalid("quantity")} className={ui.field} inputMode="decimal" autoComplete="off" defaultValue={values.quantity ?? ""} />
+            <input name="quantity" {...described("quantity", true)} className={ui.field} inputMode="decimal" autoComplete="off" defaultValue={values.quantity ?? ""} />
           </label>
+          {hint("quantity", "Nombre d'unités achetées ou vendues (taille totale de la position, levier compris).")}
           {message("quantity")}
         </div>
         <div className="grid gap-1">
           <label className={ui.label}>
-            Date
+            Frais payés (facultatif)
+            <input name="fees" {...described("fees", true)} className={ui.field} inputMode="decimal" autoComplete="off" defaultValue={values.fees ?? ""} />
+          </label>
+          {hint("fees", "Total des frais de ce trade, dans la même monnaie que les prix. Laissez vide si vous ne les connaissez pas.")}
+          {message("fees")}
+        </div>
+        <div className="grid gap-1 sm:col-span-2">
+          <label className={ui.label}>
+            Date de clôture
             <input name="tradedOn" {...invalid("tradedOn")} type="date" className={ui.field} defaultValue={values.tradedOn ?? fallbackDay} />
           </label>
           {message("tradedOn")}

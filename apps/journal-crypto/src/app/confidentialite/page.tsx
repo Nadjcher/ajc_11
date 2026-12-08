@@ -16,7 +16,7 @@ export default function Page() {
         <ul>
           <li>Nom, adresse e-mail et mot de passe (stocké haché) : créer votre compte et vous y connecter.</li>
           <li>
-            Les trades que vous saisissez (paire, sens, prix, quantité, date, raison d&apos;entrée, erreur) : tenir votre journal
+            Les trades que vous saisissez (paire, sens, prix, quantité, frais, date, raison d&apos;entrée, erreur) : tenir votre journal
             et calculer votre bilan. Ils ne sont visibles que de vous.
           </li>
           <li>Sessions, adresse IP, navigateur, compteurs de tentatives : sécurité du compte et limitation des abus.</li>

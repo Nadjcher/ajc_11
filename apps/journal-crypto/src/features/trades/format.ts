@@ -10,6 +10,11 @@ export function formatResult(value: string): string {
   return `${zero ? "" : negative ? "−" : "+"}${grouped},${cents.padEnd(2, "0")}`;
 }
 
+/** Rapport gain/perte : `2.50` devient `2,50` ; absent, un tiret. */
+export function formatRatio(value: string | null): string {
+  return value === null ? "—" : value.replace(".", ",");
+}
+
 /** Signe d'un résultat, pour la couleur. */
 export function resultSign(value: string): "gain" | "perte" | "neutre" {
   if (!/[1-9]/.test(value)) return "neutre";

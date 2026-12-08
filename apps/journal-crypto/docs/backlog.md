@@ -17,7 +17,7 @@ Corrigé après le tour 3 de la passe apparence, sans nouvelle passe QA : sur l'
 
 ## Trouvé pendant le build de Suivi Factures (8 décembre 2026)
 
-Défaut confirmé par un test navigateur, non corrigé : rouvrir un trade que l'on vient de modifier affiche l'ancienne valeur dans le formulaire (prix de sortie passé de 110 à 150, le formulaire rouvert montre 110 ; la liste, elle, est juste). Enregistrer sans regarder réécrirait donc l'ancienne valeur. Cause : le navigateur garde le formulaire de la visite précédente. Correction connue (appliquée dans Suivi Factures) : donner au formulaire une clé qui dépend des données du trade, et ajouter le test « modifier deux fois ».
+Corrigé le 8 décembre 2026 avec la révision de la spec : rouvrir un trade que l'on vient de modifier affichait l'ancienne valeur dans le formulaire. Le formulaire repart désormais des valeurs enregistrées à chaque visite, y compris après une saisie abandonnée. Couvert par un test navigateur (« rouvrir un trade déjà modifié… »).
 
 ## Écartés de la révision après relecture de l'expert crypto (8 décembre 2026)
 

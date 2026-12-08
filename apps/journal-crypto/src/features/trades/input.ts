@@ -32,6 +32,14 @@ function decimal(label: string, greater = "supérieur") {
     .refine((value) => /[1-9]/.test(value), `${label} doit être ${greater} à zéro.`);
 }
 
+/** Frais du trade : facultatifs, positifs ou nuls. Vides, ils valent zéro. */
+const fees = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\s/g, "").replace(",", ".") || "0")
+  .refine((value) => /^\d{1,12}(\.\d{1,8})?$/.test(value), "Les frais doivent être un nombre positif ou nul (8 décimales au plus).")
+  .default("0");
+
 /** Dernier jour acceptable, au format AAAA-MM-JJ. */
 export function latestDay(now = new Date()): string {
   // Le serveur ignore le fuseau de l'utilisateur : « aujourd'hui » chez lui peut être « demain » en temps universel.
@@ -58,6 +66,7 @@ export const tradeInput = z.object({
   entryPrice: decimal("Le prix d'entrée"),
   exitPrice: decimal("Le prix de sortie"),
   quantity: decimal("La quantité", "supérieure"),
+  fees,
   tradedOn: day,
   reason: z.string().trim().max(MAX_REASON, `La raison dépasse ${MAX_REASON} caractères.`).default(""),
   mistake: z.enum(MISTAKES, { error: "Erreur inconnue." }).default("aucune"),

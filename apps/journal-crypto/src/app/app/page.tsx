@@ -61,7 +61,7 @@ async function Dashboard() {
                     {/* Seule une paire très longue peut être coupée ; le sens et la date restent entiers. */}
                     <span className="break-all font-semibold">{trade.pair}</span>{" "}
                     <span className="whitespace-nowrap text-dim">
-                      · <span data-testid="sens">{trade.side === "achat" ? "Achat" : "Vente"}</span> · {formatDay(trade.tradedOn)}
+                      · <span data-testid="sens">{trade.side === "achat" ? "Long" : "Short"}</span> · {formatDay(trade.tradedOn)}
                     </span>
                   </p>
                   {trade.mistake !== "aucune" && (
