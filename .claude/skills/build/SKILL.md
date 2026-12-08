@@ -62,6 +62,8 @@ Quand tous les critères passent, écrire la page d'accueil publique (`src/app/p
 - Lire la session ou la base hors d'un `<Suspense>` fait échouer le build. `export const dynamic` est refusé : utiliser `await connection()` dans une route.
 - L'authentification limite les tentatives par adresse : les tests passent par le `test` de `e2e/helpers.ts`, qui donne une adresse distincte à chacun.
 - Un compte doit confirmer son adresse avant de se connecter : dans les tests, créer les comptes avec `signUp` de `e2e/helpers.ts`, qui suit le lien reçu (`mailLink`).
+- Next.js garde aussi en mémoire les formulaires déjà visités : un formulaire de modification rouvert montre la saisie de la visite précédente, pas les données enregistrées. Lui donner une `key` qui dépend des données (`key={JSON.stringify(objet)}`), revalider tout l'espace (`revalidatePath("/app", "layout")`) et tester « modifier deux fois le même objet ».
+- Deux pages gardées en mémoire partagent le même document : un groupe de boutons radio hors formulaire prend son `name` dans `useId()`, sinon l'ancienne page bloque la nouvelle.
 - Une limite de plan se vérifie dans le repo, dans la même transaction que l'écriture (voir `createProject`), pas seulement dans l'écran.
 
 ## Fin

@@ -14,3 +14,7 @@ Défauts mineurs relevés par le QA et volontairement reportés. Aucun n'empêch
 Corrigé depuis le QA ciblé, sans nouvelle passe QA : le nom est désormais validé par le serveur quand un utilisateur connecté le modifie (correction du socle, couverte par un test unitaire).
 
 Corrigé après le tour 3 de la passe apparence, sans nouvelle passe QA : sur l'inscription, la connexion, le mot de passe oublié, la réinitialisation et la suppression de compte, le champ fautif est marqué (contour d'alerte et `aria-invalid` relié au message). Correction du socle, couverte par quatre tests navigateur (`e2e/champs.spec.ts`).
+
+## Trouvé pendant le build de Suivi Factures (8 décembre 2026)
+
+Défaut confirmé par un test navigateur, non corrigé : rouvrir un trade que l'on vient de modifier affiche l'ancienne valeur dans le formulaire (prix de sortie passé de 110 à 150, le formulaire rouvert montre 110 ; la liste, elle, est juste). Enregistrer sans regarder réécrirait donc l'ancienne valeur. Cause : le navigateur garde le formulaire de la visite précédente. Correction connue (appliquée dans Suivi Factures) : donner au formulaire une clé qui dépend des données du trade, et ajouter le test « modifier deux fois ».
