@@ -36,9 +36,9 @@ export function ForgotPasswordForm() {
 
   return (
     <main data-ready={ready} className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold">Mot de passe oublié</h1>
+      <h1 className="text-3xl">Mot de passe oublié</h1>
       {sent ? (
-        <p data-testid="confirmation" className="text-stone-700">
+        <p data-testid="confirmation" className="text-dim">
           Si un compte existe pour cette adresse, un lien vient d&apos;y être envoyé. Il est valable une heure.
         </p>
       ) : (

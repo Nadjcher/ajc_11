@@ -15,10 +15,10 @@ export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Mon compte</h1>
+        <h1 className="text-3xl">Mon compte</h1>
         <Link href="/app" className={ui.link}>Retour à mon espace</Link>
       </header>
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Account />
       </Suspense>
     </main>
@@ -26,7 +26,7 @@ export default function Page() {
 }
 
 const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
-const card = "grid gap-3 rounded border border-stone-200 bg-white p-4";
+const card = "grid gap-3 rounded border border-line bg-panel p-4";
 
 async function Account() {
   const user = await requireUser();
@@ -38,7 +38,7 @@ async function Account() {
     <>
       <section className={card}>
         <h2 className="text-lg font-semibold">Mes informations</h2>
-        <dl className="grid gap-1 text-stone-700">
+        <dl className="grid gap-1 text-dim">
           <div><dt className="inline">Nom : </dt><dd className="inline break-words">{user.name}</dd></div>
           <div><dt className="inline">Adresse e-mail : </dt><dd data-testid="email" className="inline break-all">{user.email}</dd></div>
           {account?.termsAcceptedAt && (
@@ -54,7 +54,7 @@ async function Account() {
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Mes données</h2>
-        <p className="text-stone-700">Téléchargez tout ce que le service conserve sur vous, dans un fichier réutilisable (JSON).</p>
+        <p className="text-dim">Téléchargez tout ce que le service conserve sur vous, dans un fichier réutilisable (JSON).</p>
         {/* Lien classique et non navigation interne : c'est un téléchargement. */}
         <a href="/app/compte/export" download className={`${ui.secondary} justify-self-start`}>Télécharger mes données</a>
       </section>

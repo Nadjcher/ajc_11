@@ -43,8 +43,8 @@ export function ResetPasswordForm() {
   if (!token) {
     return (
       <main data-ready={ready} className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
-        <h1 className="text-2xl font-bold">Lien non valable</h1>
-        <p data-testid="erreur" className="text-stone-700">Ce lien est incomplet, déjà utilisé ou expiré.</p>
+        <h1 className="text-3xl">Lien non valable</h1>
+        <p data-testid="erreur" className="text-dim">Ce lien est incomplet, déjà utilisé ou expiré.</p>
         <Link href="/mot-de-passe-oublie" className={ui.link}>Demander un nouveau lien</Link>
       </main>
     );
@@ -52,12 +52,12 @@ export function ResetPasswordForm() {
 
   return (
     <main data-ready={ready} className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold">Nouveau mot de passe</h1>
+      <h1 className="text-3xl">Nouveau mot de passe</h1>
       <form method="post" onSubmit={submit} noValidate className="grid gap-4">
         <label className={ui.label}>
           Nouveau mot de passe
           <input name="password" type="password" className={ui.field} maxLength={MAX_PASSWORD} autoComplete="new-password" />
-          <span className="text-stone-600">{MIN_PASSWORD} caractères au moins.</span>
+          <span className="text-dim">{MIN_PASSWORD} caractères au moins.</span>
         </label>
         {error && <p role="alert" data-testid="erreur" className={ui.error}>{error}</p>}
         <button type="submit" disabled={!ready || pending} className={ui.primary}>

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Nouveau mot de passe — Mon SaaS", 
 
 export default function Page() {
   return (
-    <Suspense fallback={<main className="p-6 text-stone-700">Chargement…</main>}>
+    <Suspense fallback={<main className="p-6 text-dim">Chargement…</main>}>
       <ResetPasswordForm />
     </Suspense>
   );

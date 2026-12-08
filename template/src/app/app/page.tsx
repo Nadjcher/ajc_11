@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Mon espace — Mon SaaS" };
 export default function AppHome() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Dashboard />
       </Suspense>
     </main>
@@ -28,7 +28,7 @@ async function Dashboard() {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 break-words text-2xl font-bold">
+        <h1 className="min-w-0 break-words text-3xl">
           Bonjour <span data-testid="nom">{user.name}</span>
         </h1>
         <nav className="flex items-center gap-3">
@@ -41,9 +41,9 @@ async function Dashboard() {
       <ProjectForm />
 
       {projects.length === 0 ? (
-        <p className="text-stone-700">Aucun projet pour l&apos;instant.</p>
+        <p className="text-dim">Aucun projet pour l&apos;instant.</p>
       ) : (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
+        <ul className="divide-y divide-line border-y border-line">
           {projects.map((project) => (
             <li key={project.id} data-testid="projet" className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1 break-words">{project.name}</span>

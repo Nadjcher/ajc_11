@@ -14,7 +14,7 @@ type Props = { searchParams: Promise<{ mode?: string }> };
 export default function Page({ searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Simulation searchParams={searchParams} />
       </Suspense>
     </main>
@@ -28,11 +28,11 @@ async function Simulation({ searchParams }: Props) {
   const portal = mode === "portail";
   return (
     <>
-      <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <p className="rounded border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
         Paiement simulé : aucune carte, aucun argent. Cette page remplace celle de Stripe hors production.
       </p>
-      <h1 className="text-2xl font-bold">{portal ? "Gérer l'abonnement" : "Plan Pro"}</h1>
-      <p className="break-words text-stone-700">Compte : {user.email}</p>
+      <h1 className="text-3xl">{portal ? "Gérer l'abonnement" : "Plan Pro"}</h1>
+      <p className="break-words text-dim">Compte : {user.email}</p>
       <form action={portal ? simulateCancelAction : simulatePaymentAction}>
         <button type="submit" className={ui.primary}>{portal ? "Résilier (simulation)" : "Payer (simulation)"}</button>
       </form>
