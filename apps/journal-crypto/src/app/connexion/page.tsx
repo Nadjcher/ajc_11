@@ -4,7 +4,7 @@ import { RedirectIfSignedIn } from "@/auth/RedirectIfSignedIn";
 import { AuthForm } from "@/components/AuthForm";
 import { ResetNotice } from "@/components/ResetNotice";
 
-export const metadata: Metadata = { title: "Se connecter — Journal Crypto" };
+export const metadata: Metadata = { title: "Se connecter — Journal Crypto", description: "Accédez à votre journal de trading crypto." };
 
 export default function Page() {
   return (

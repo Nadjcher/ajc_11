@@ -4,7 +4,7 @@ test("l'accueil se charge sans erreur console", async ({ page }) => {
   const errors = watchConsole(page);
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("link", { name: "Créer un compte" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Commencer gratuitement" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
