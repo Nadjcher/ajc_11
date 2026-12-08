@@ -5,6 +5,7 @@ import { account, session, trades, user, verification } from "@/db/schema";
 import { clearOutbox, outboxMailer, readOutbox } from "@/lib/mail/outbox";
 import { TERMS_VERSION } from "@/legal/config";
 import { createAuth } from "./auth";
+import { MAX_NAME } from "./policy";
 import { authThrottle } from "@/db/auth-schema";
 import { MAX_ATTEMPTS, MAX_MAILS, tooManyAttempts, WINDOW_MINUTES } from "./throttle";
 
@@ -317,6 +318,22 @@ describe("la preuve d'acceptation ne peut pas être modifiée après coup", () =
     // La mise à jour du profil elle-même fonctionne : le refus vient bien des champs protégés.
     expect((await post("/update-user", { name: "Nour bis" }, { cookie })).status).toBe(200);
     expect(await proof()).toEqual({ ...original, name: "Nour bis" });
+  });
+});
+
+describe("changement de nom par un utilisateur connecté", () => {
+  test("mêmes bornes qu'à l'inscription : vide, espaces, trop long ou non textuel sont refusés", async () => {
+    await signUpVerified("Vera", "vera@test.local");
+    const signIn = await post("/sign-in/email", { email: "vera@test.local", password: PASSWORD });
+    const cookie = signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const name = async () => (await db.select().from(user).where(eq(user.email, "vera@test.local")))[0].name;
+
+    for (const invalid of ["", "   ", "x".repeat(MAX_NAME + 1), null, 42]) {
+      expect((await post("/update-user", { name: invalid }, { cookie })).status, JSON.stringify(invalid)).toBe(400);
+      expect(await name()).toBe("Vera");
+    }
+    expect((await post("/update-user", { name: "x".repeat(MAX_NAME) }, { cookie })).status).toBe(200);
+    expect(await name()).toBe("x".repeat(MAX_NAME));
   });
 });
 

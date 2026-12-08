@@ -124,6 +124,8 @@ export function createAuth(db: Db, { baseURL, secret, mailer, trustedProxies = [
             throw new APIError("BAD_REQUEST", { code: "TERMS_NOT_ACCEPTED", message: "Vous devez accepter les conditions générales." });
           }
         }
+        // Même règle qu'à l'inscription quand un utilisateur connecté change son nom.
+        if (ctx.path === "/update-user" && "name" in body && invalidName(body.name)) throw nameError();
         // La bibliothèque accepte une suppression sans mot de passe si la session est récente : ici, jamais.
         if (ctx.path === "/delete-user" && (typeof body.password !== "string" || body.password === "" || body.token !== undefined)) {
           throw new APIError("BAD_REQUEST", { code: "PASSWORD_REQUIRED", message: "Le mot de passe est obligatoire." });
