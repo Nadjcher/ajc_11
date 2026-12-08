@@ -1,8 +1,16 @@
+/** Les briques visuelles du socle. Couleurs et reliefs : uniquement les jetons de globals.css. */
 export const ui = {
-  field: "w-full rounded border border-stone-300 bg-white px-3 py-2 text-base",
-  label: "grid gap-1 text-sm text-stone-700",
-  primary: "rounded bg-stone-900 px-4 py-2 font-semibold text-white disabled:opacity-50",
-  secondary: "rounded border border-stone-300 bg-white px-3 py-2 text-sm disabled:opacity-50",
-  error: "text-sm text-red-700",
-  link: "underline underline-offset-2",
+  field:
+    "w-full rounded-2xl border border-line bg-void/60 px-4 py-2.5 text-base text-fg shadow-well placeholder:text-dim/60 focus:border-neon/60 focus:outline-none",
+  label: "grid gap-1.5 text-sm text-dim",
+  primary:
+    "rounded-full bg-gradient-to-br from-pulse to-[#7c6cf6] px-6 py-2.5 text-center font-semibold text-void shadow-neon transition hover:brightness-110 disabled:opacity-50 disabled:shadow-none",
+  secondary:
+    "rounded-full border border-line bg-panel px-5 py-2.5 text-center text-sm text-fg shadow-panel transition hover:bg-raised disabled:opacity-50",
+  error: "text-sm text-alert",
+  link: "text-pulse underline decoration-pulse/40 underline-offset-4 transition hover:text-fg hover:decoration-fg",
+  /** Carte : tout bloc de contenu posé sur le fond. */
+  card: "rounded-3xl border border-white/5 bg-panel p-6 shadow-panel",
+  /** Petit libellé au-dessus d'un titre ou d'un chiffre. */
+  eyebrow: "text-xs font-medium uppercase tracking-[0.22em] text-pulse",
 };

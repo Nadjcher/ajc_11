@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Mes trades — Journal Crypto" };
 export default function AppHome() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Dashboard />
       </Suspense>
     </main>
@@ -32,7 +32,7 @@ async function Dashboard() {
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 break-words text-2xl font-bold">
+        <h1 className="min-w-0 break-words text-3xl">
           Bonjour <span data-testid="nom">{user.name}</span>
         </h1>
         <nav className="flex flex-wrap items-center gap-3">
@@ -51,21 +51,21 @@ async function Dashboard() {
       <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Mes trades</h2>
         {trades.length === 0 ? (
-          <p className="text-stone-700">Aucun trade pour l&apos;instant. Notez le premier ci-dessus.</p>
+          <p className="text-dim">Aucun trade pour l&apos;instant. Notez le premier ci-dessus.</p>
         ) : (
-          <ul className="divide-y divide-stone-200 border-y border-stone-200">
+          <ul className="divide-y divide-line border-y border-line">
             {trades.map((trade) => (
               <li key={trade.id} data-testid="trade" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                 <div className="min-w-[60%] flex-1">
                   <p>
                     {/* Seule une paire très longue peut être coupée ; le sens et la date restent entiers. */}
                     <span className="break-all font-semibold">{trade.pair}</span>{" "}
-                    <span className="whitespace-nowrap text-stone-700">
+                    <span className="whitespace-nowrap text-dim">
                       · <span data-testid="sens">{trade.side === "achat" ? "Achat" : "Vente"}</span> · {formatDay(trade.tradedOn)}
                     </span>
                   </p>
                   {trade.mistake !== "aucune" && (
-                    <p data-testid="trade-erreur" className="text-sm text-stone-700">Erreur : {MISTAKE_LABELS[trade.mistake]}</p>
+                    <p data-testid="trade-erreur" className="text-sm text-dim">Erreur : {MISTAKE_LABELS[trade.mistake]}</p>
                   )}
                 </div>
                 <Result value={trade.result} testId="resultat" />

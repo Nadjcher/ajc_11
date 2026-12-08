@@ -40,7 +40,7 @@ export function TradeForm({ action, submitLabel, id, initial, cancelHref }: Prop
     state.errors[field] ? { "aria-invalid": true, "aria-describedby": `erreur-${field}` } : {};
 
   return (
-    <form action={formAction} data-ready={hydrated} noValidate className="grid gap-3 rounded border border-stone-200 bg-white p-4">
+    <form action={formAction} data-ready={hydrated} noValidate className="grid gap-3 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel">
       {id && <input type="hidden" name="id" value={id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1">

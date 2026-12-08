@@ -26,7 +26,7 @@ export default function Page() {
 }
 
 const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
-const card = "grid gap-3 rounded border border-line bg-panel p-4";
+const card = "grid gap-3 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel";
 
 async function Account() {
   const user = await requireUser();

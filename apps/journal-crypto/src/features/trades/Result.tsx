@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { formatResult, resultSign } from "./format";
 
-const colors = { gain: "text-emerald-700", perte: "text-red-700", neutre: "text-stone-700" };
+const colors = { gain: "text-ok", perte: "text-alert", neutre: "text-dim" };
 
 /**
  * Un résultat, signé et coloré. Le signe est écrit : la couleur seule ne porte pas l'information.

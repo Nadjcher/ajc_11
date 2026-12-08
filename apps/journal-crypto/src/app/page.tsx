@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSession } from "@/auth/session";
+import { Scene } from "@/components/Scene";
 import { ui } from "@/components/ui";
 import { FREE_TRADE_LIMIT } from "@/features/billing/plan";
 
@@ -63,17 +64,32 @@ const questions = [
   },
 ];
 
-const section = "grid gap-4";
-const h2 = "text-xl font-bold";
+const section = "grid gap-5";
+const h2 = "text-3xl";
+
+// La scène ne nomme que ce que l'app fait : un trade noté, l'erreur associée, le bilan. Les petits nœuds sont du décor.
+const NODES = [
+  { id: "trade", label: "Trade", x: 95, y: 205, size: 8 },
+  { id: "erreur", label: "Erreur notée", x: 205, y: 120, size: 8 },
+  { id: "bilan", label: "Bilan", x: 315, y: 190, size: 11 },
+  { id: "a", x: 60, y: 110 }, { id: "b", x: 140, y: 55 }, { id: "c", x: 265, y: 50 }, { id: "d", x: 345, y: 95 },
+  { id: "e", x: 160, y: 250 }, { id: "f", x: 255, y: 255 }, { id: "g", x: 35, y: 245 }, { id: "h", x: 370, y: 255 },
+];
+const LINKS: [string, string][] = [
+  ["trade", "erreur"], ["erreur", "bilan"],
+  ["a", "trade"], ["a", "b"], ["b", "erreur"], ["c", "erreur"], ["c", "d"], ["d", "bilan"],
+  ["e", "trade"], ["e", "bilan"], ["f", "bilan"], ["g", "trade"], ["h", "bilan"], ["e", "f"],
+];
 
 export default function Home() {
   return (
     <>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-12 p-6 py-10">
-        <header className="grid gap-5">
-          <p className="font-semibold">Journal Crypto</p>
-          <h1 className="text-3xl font-bold sm:text-4xl">Savez-vous vraiment si vous gagnez en crypto ?</h1>
-          <p className="text-lg text-stone-700">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-20 p-6 py-12">
+        <header className="grid gap-10 md:grid-cols-2 md:items-center">
+          <div className="grid gap-6">
+          <p className={ui.eyebrow}>Journal Crypto</p>
+          <h1 className="text-4xl sm:text-5xl">Savez-vous vraiment si vous gagnez en crypto ?</h1>
+          <p className="text-lg text-dim">
             Notez chaque trade en trente secondes. Journal Crypto calcule votre résultat et vous montre, chiffres à
             l&apos;appui, ce qui vous fait gagner et ce qui vous fait perdre.
           </p>
@@ -81,15 +97,19 @@ export default function Home() {
           <Suspense fallback={<Actions signedIn={false} />}>
             <SessionActions />
           </Suspense>
+          </div>
+          <div className={`${ui.card} min-w-0`}>
+            <Scene nodes={NODES} links={LINKS} caption="Un trade noté, l'erreur associée, puis le bilan." />
+          </div>
         </header>
 
         <section className={section} aria-labelledby="benefices">
           <h2 id="benefices" className={h2}>Ce que vous y gagnez</h2>
-          <ul className="grid gap-3">
+          <ul className="grid gap-5 md:grid-cols-3">
             {benefits.map((benefit) => (
-              <li key={benefit.title} className="rounded border border-stone-200 bg-white p-4">
+              <li key={benefit.title} className={ui.card}>
                 <h3 className="font-semibold">{benefit.title}</h3>
-                <p className="text-stone-700">{benefit.text}</p>
+                <p className="mt-2 text-dim">{benefit.text}</p>
               </li>
             ))}
           </ul>
@@ -97,55 +117,55 @@ export default function Home() {
 
         <section className={section} aria-labelledby="etapes">
           <h2 id="etapes" className={h2}>Comment ça marche</h2>
-          <ol className="grid list-decimal gap-2 pl-5 text-stone-700">
+          <ol className="grid list-decimal gap-2 pl-5 text-dim">
             {steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
         </section>
 
         <section className={section} aria-labelledby="limites">
           <h2 id="limites" className={h2}>Ce que Journal Crypto ne fait pas</h2>
-          <p className="text-stone-700">Autant le savoir avant de commencer.</p>
-          <ul data-testid="limites" className="grid list-disc gap-2 pl-5 text-stone-700">
+          <p className="text-dim">Autant le savoir avant de commencer.</p>
+          <ul data-testid="limites" className="grid list-disc gap-2 pl-5 text-dim">
             {limits.map((limit) => <li key={limit}>{limit}</li>)}
           </ul>
         </section>
 
         <section className={section} aria-labelledby="prix">
           <h2 id="prix" className={h2}>Prix</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div data-testid="offre-gratuite" className="rounded border border-stone-200 bg-white p-4">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div data-testid="offre-gratuite" className={`${ui.card} grid gap-2`}>
               <h3 className="font-semibold">Gratuit</h3>
-              <p className="text-2xl font-bold">0 €</p>
-              <p className="text-stone-700">Jusqu&apos;à {FREE_TRADE_LIMIT} trades, toutes les fonctions. Sans carte bancaire.</p>
+              <p className="font-display text-4xl">0 €</p>
+              <p className="text-dim">Jusqu&apos;à {FREE_TRADE_LIMIT} trades, toutes les fonctions. Sans carte bancaire.</p>
             </div>
-            <div data-testid="offre-pro" className="rounded border border-stone-900 bg-white p-4">
+            <div data-testid="offre-pro" className={`${ui.card} grid gap-2 border-neon/50`}>
               <h3 className="font-semibold">Pro</h3>
-              <p className="text-2xl font-bold">5 € <span className="text-base font-normal text-stone-700">par mois</span></p>
-              <p className="text-stone-700">Trades illimités. Résiliable à tout moment ; vos trades restent visibles.</p>
+              <p className="font-display text-4xl">5 € <span className="text-base font-normal text-dim">par mois</span></p>
+              <p className="text-dim">Trades illimités. Résiliable à tout moment ; vos trades restent visibles.</p>
             </div>
           </div>
         </section>
 
         <section className={section} aria-labelledby="questions">
           <h2 id="questions" className={h2}>Questions fréquentes</h2>
-          <dl className="grid gap-4">
+          <dl className="grid gap-6 md:grid-cols-2">
             {questions.map((item) => (
               <div key={item.q}>
                 <dt className="font-semibold">{item.q}</dt>
-                <dd className="text-stone-700">{item.a}</dd>
+                <dd className="text-dim">{item.a}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="grid justify-items-start gap-4 rounded border border-stone-200 bg-white p-5" aria-labelledby="commencer">
+        <section className={`${ui.card} grid justify-items-start gap-4`} aria-labelledby="commencer">
           <h2 id="commencer" className={h2}>Notez votre dernier trade</h2>
-          <p className="text-stone-700">Le premier est le plus difficile. Il prend trente secondes.</p>
+          <p className="text-dim">Le premier est le plus difficile. Il prend trente secondes.</p>
           <Link href="/inscription" className={ui.primary}>Créer mon journal</Link>
         </section>
       </main>
 
-      <footer className="mx-auto w-full max-w-2xl border-t border-stone-200 p-6 text-sm text-stone-700">
+      <footer className="mx-auto w-full max-w-5xl border-t border-line p-6 text-sm text-dim">
         <p data-testid="avertissement">
           Journal Crypto est un outil de suivi personnel. Il ne fournit aucun conseil en investissement. Le trading de
           cryptomonnaies comporte un risque de perte en capital.
@@ -169,7 +189,7 @@ function Actions({ signedIn }: { signedIn: boolean }) {
         <Link href="/inscription" className={ui.primary}>Commencer gratuitement</Link>
         <Link href="/connexion" className={ui.secondary}>Se connecter</Link>
       </div>
-      <p className="text-sm text-stone-700">Gratuit jusqu&apos;à {FREE_TRADE_LIMIT} trades. Sans carte bancaire.</p>
+      <p className="text-sm text-dim">Gratuit jusqu&apos;à {FREE_TRADE_LIMIT} trades. Sans carte bancaire.</p>
     </div>
   );
 }

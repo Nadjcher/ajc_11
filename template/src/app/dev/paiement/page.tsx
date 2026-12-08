@@ -28,7 +28,7 @@ async function Simulation({ searchParams }: Props) {
   const portal = mode === "portail";
   return (
     <>
-      <p className="rounded border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
+      <p className="rounded-2xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
         Paiement simulé : aucune carte, aucun argent. Cette page remplace celle de Stripe hors production.
       </p>
       <h1 className="text-3xl">{portal ? "Gérer l'abonnement" : "Plan Pro"}</h1>

@@ -17,10 +17,10 @@ export default function Page({ params }: PageProps<"/app/trades/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Modifier un trade</h1>
+        <h1 className="text-3xl">Modifier un trade</h1>
         <Link href="/app" className={ui.link}>Retour à mes trades</Link>
       </header>
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Editor params={params} />
       </Suspense>
     </main>

@@ -14,10 +14,10 @@ export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Mon bilan</h1>
+        <h1 className="text-3xl">Mon bilan</h1>
         <Link href="/app" className={ui.link}>Retour à mes trades</Link>
       </header>
-      <Suspense fallback={<p className="text-stone-700">Chargement…</p>}>
+      <Suspense fallback={<p className="text-dim">Chargement…</p>}>
         <Summary />
       </Suspense>
     </main>
@@ -29,7 +29,7 @@ async function Summary() {
   const summary = await getSummary(await getDb(), user.id);
   if (summary.count === 0) {
     return (
-      <p className="text-stone-700">
+      <p className="text-dim">
         Notez au moins un trade pour voir votre bilan. <Link href="/app" className={ui.link}>Noter un trade</Link>
       </p>
     );
@@ -47,8 +47,8 @@ async function Summary() {
     <>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {figures.map((figure) => (
-          <div key={figure.testId} className="min-w-0 rounded border border-stone-200 bg-white p-3">
-            <dt className="text-sm text-stone-700">{figure.label}</dt>
+          <div key={figure.testId} className="min-w-0 rounded-2xl border border-white/5 bg-panel p-4 shadow-panel">
+            <dt className="text-sm text-dim">{figure.label}</dt>
             <dd data-testid={figure.testId} className="text-xl">{figure.value}</dd>
           </div>
         ))}
@@ -56,15 +56,15 @@ async function Summary() {
 
       <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Ce que vos erreurs vous coûtent</h2>
-        <table className="w-full border-y border-stone-200 text-left">
+        <table className="w-full border-y border-line text-left">
           <thead>
-            <tr className="text-sm text-stone-700">
+            <tr className="text-sm text-dim">
               <th scope="col" className="py-2 font-normal">Erreur</th>
               <th scope="col" className="py-2 pl-3 text-right font-normal">Trades</th>
               <th scope="col" className="py-2 pl-3 text-right font-normal">Résultat cumulé</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-200">
+          <tbody className="divide-y divide-line">
             {summary.byMistake.map((row) => (
               <tr key={row.mistake} data-testid={`erreur-${row.mistake}`}>
                 <th scope="row" className="py-2 font-normal">{MISTAKE_LABELS[row.mistake]}</th>
@@ -76,7 +76,7 @@ async function Summary() {
         </table>
       </section>
 
-      <p className="text-sm text-stone-700">Montants supposés dans une même monnaie, hors frais.</p>
+      <p className="text-sm text-dim">Montants supposés dans une même monnaie, hors frais.</p>
     </>
   );
 }

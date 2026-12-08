@@ -36,7 +36,7 @@ async function Plan({ searchParams }: Pick<PageProps<"/app/abonnement">, "search
   const subscription = await getSubscription(await getDb(), user.id);
   const pro = isPro(subscription);
   return (
-    <section className="flex flex-col gap-4 rounded border border-line bg-panel p-4">
+    <section className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-panel p-6 shadow-panel">
       <p>
         Plan actuel : <strong data-testid="plan">{pro ? "Pro" : "Gratuit"}</strong>
       </p>

@@ -17,7 +17,7 @@ export function DeleteTrade({ id, label }: { id: string; label: string }) {
   return (
     <form action={deleteTradeAction} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className={`${ui.secondary} border-red-700 text-red-700`}>Confirmer la suppression</button>
+      <button type="submit" className={`${ui.secondary} border-alert text-alert`}>Confirmer la suppression</button>
       <button type="button" className={ui.link} onClick={() => setConfirming(false)}>Annuler</button>
     </form>
   );

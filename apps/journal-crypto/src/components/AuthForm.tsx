@@ -62,18 +62,18 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
   if (sentTo) {
     return (
       <main data-ready className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-4 p-6">
-        <h1 className="text-2xl font-bold">Vérifiez votre boîte</h1>
-        <p data-testid="confirmation" className="break-words text-stone-700">
+        <h1 className="text-3xl">Vérifiez votre boîte</h1>
+        <p data-testid="confirmation" className="break-words text-dim">
           Nous avons écrit à <strong>{sentTo}</strong>. Ouvrez le lien reçu pour activer votre compte.
         </p>
-        <p className="text-sm text-stone-700">Rien reçu après quelques minutes ? Regardez les indésirables.</p>
+        <p className="text-sm text-dim">Rien reçu après quelques minutes ? Regardez les indésirables.</p>
       </main>
     );
   }
 
   return (
     <main data-ready={ready} className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold">{signUp ? "Créer un compte" : "Se connecter"}</h1>
+      <h1 className="text-3xl">{signUp ? "Créer un compte" : "Se connecter"}</h1>
       <form method="post" onSubmit={submit} noValidate className="grid gap-4">
         {signUp && (
           <label className={ui.label}>
@@ -89,10 +89,10 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
           Mot de passe
           <input name="password" type="password" className={ui.field} maxLength={MAX_PASSWORD}
             autoComplete={signUp ? "new-password" : "current-password"} />
-          {signUp && <span className="text-stone-600">{MIN_PASSWORD} caractères au moins.</span>}
+          {signUp && <span className="text-dim">{MIN_PASSWORD} caractères au moins.</span>}
         </label>
         {signUp && (
-          <label className="flex items-start gap-2 text-sm text-stone-700">
+          <label className="flex items-start gap-2 text-sm text-dim">
             <input name="terms" type="checkbox" className="mt-1" />
             <span>
               J&apos;accepte les{" "}
@@ -106,7 +106,7 @@ export function AuthForm({ mode }: { mode: "inscription" | "connexion" }) {
           {pending ? "Un instant…" : signUp ? "Créer mon compte" : "Me connecter"}
         </button>
       </form>
-      <p className="flex flex-col gap-2 text-sm text-stone-700">
+      <p className="flex flex-col gap-2 text-sm text-dim">
         {!signUp && <Link href="/mot-de-passe-oublie" className={ui.link}>Mot de passe oublié ?</Link>}
         <span>
           {signUp ? "Déjà inscrit ? " : "Pas encore de compte ? "}

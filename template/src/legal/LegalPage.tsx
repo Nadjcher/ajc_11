@@ -14,7 +14,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         {updated && <p className="text-sm text-dim">{updated}</p>}
       </header>
       {draft && (
-        <p data-testid="brouillon" role="note" className="rounded border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
+        <p data-testid="brouillon" role="note" className="rounded-2xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
           Brouillon : des champs restent à compléter, et ce texte doit être relu par un juriste avant toute ouverture au public.
         </p>
       )}
