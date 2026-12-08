@@ -277,3 +277,60 @@ Verdict : LIVRABLE sous réserve des deux points de « Défauts » (aucun bloqua
 - La recherche de secrets, TODO ou `console.log` dans le code n'a pas été faite : le gate signale « aucun secret ».
 - Seule erreur console observée : le 404 volontaire sur la page inexistante, aucune autre sur les parcours joués.
 - Le serveur de test (port 3200) a été arrêté ; aucun fichier de `apps/` ou `template/` modifié.
+
+---
+
+# QA journal-crypto (passe apparence, thème sombre) — 2026-12-08
+Verdict apparence : À CORRIGER (2 défauts majeurs, 1 majeur selon WCAG 1.4.11, plusieurs mineurs). Le gate est vert et les fonctions n'ont pas régressé sur les parcours rejoués.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| V1 gate | OK | `npm run gate` : 10 étapes OK, « GATE: VERT » |
+| V2 captures à l'œil, 1280 et 375 | OK, sauf défauts 1 à 6 | Tous les écrans de la liste ont été capturés pleine page aux deux largeurs. J'ai relu à l'œil l'accueil, les écrans d'auth (vide, erreurs, boîte, connexion, oubli, réinitialisation), les pages légales, la 404, `/app` (vide, erreurs, rempli, limite), le bilan (vide, rempli), la modification, la suppression, l'abonnement (gratuit, Pro), `/dev/paiement` et le compte (erreurs). Paire de 20 « W » et montants à 20 chiffres : pas de coupure, retour à la ligne aux milliers. |
+| V3 contraste | ÉCHEC (défaut 2) | Mesure de la couleur calculée du texte contre le fond composé (alpha et opacité inclus), sur tous les textes visibles de chaque capture. Voir détail ci-dessous. |
+| V4 clavier | ÉCHEC (défaut 1) | Parcours Tab sur `/inscription` (9 arrêts), `/app` (16) et `/app/compte` (9), une capture par arrêt. |
+| V5 remplissage auto et sélection | PARTIEL | Sélection lisible. Remplissage automatique non vérifié (voir « Non couvert »). |
+| V6 scène animée | OK | Voir détail ci-dessous. |
+| V7 gains/pertes | OK | Signes écrits : `+20,00`, `−20,00`, `0,00` pour le neutre, dans la liste, le bilan et le tableau par erreur. |
+| V8 cohérence | OK | Aucun fond blanc ni texte sombre sur sombre. Aucun élément à l'ancien style clair. |
+| V9 console et débordement | OK | Aucun débordement horizontal sur aucun écran, ni à 1280 ni à 375 (scrollWidth = clientWidth). Console : seules apparaissent les erreurs réseau attendues (401 mauvais mot de passe, 404 de la page inexistante, 400 de la suppression de compte avec un mauvais mot de passe). Aucune exception JS. |
+
+## Détail des mesures
+Contrastes OK (texte normal, minimum 4,5:1) :
+- Texte courant : 17,1:1 sur la page, 15,9:1 sur les cartes.
+- Texte secondaire `text-dim` : 8,3:1 sur la page, 7,7:1 sur les cartes.
+- Liens : 9,9 à 10,6:1.
+- Libellés de champs (texte secondaire) : 8,3:1 sur la page, 7,7:1 sur les cartes.
+- Textes d'aide : 8,3:1 sur la page, 7,7:1 sur les cartes.
+- Erreurs : 8,5 à 9,1:1.
+- Avertissement (bandeau brouillon des pages légales, `/dev/paiement`) : 10,9:1.
+- Succès/gain : 11,7 à 12,5:1.
+- Saisie dans les champs : 17:1.
+- Texte du bouton principal : 10,6:1 sur la partie claire du dégradé, 4,97:1 sur la partie la plus foncée (#7c6cf6). Le script a rendu 1:1 pour ces boutons, c'est un artefact de mesure ; j'ai recalculé à la main.
+- Bouton secondaire : 14,8 à 16:1.
+- Focus de champ : bordure neon/60 à 3,24:1.
+- Anneau de focus pulse (liens, champs, cases, boutons secondaires) : 10,6:1.
+
+## Défauts
+1. [majeur] Anneau de focus invisible sur les boutons principaux (V4). Écrans : `/inscription` (« Créer mon compte »), `/app` (« Ajouter »), `/connexion`, formulaires de modification, de réinitialisation et `/dev/paiement`, aux deux largeurs. Observé : à la touche Tab, la couleur calculée de l'anneau de ces boutons est `rgb(12,11,20)` (la couleur du fond de page). Ailleurs, l'anneau est `#c4b5fd` (liens, champs, cases, boutons secondaires). Résultat : un trait sombre sur fond sombre, à peine un liseré dans la lueur du bouton. Le bouton actif n'est pas repérable au clavier (WCAG 2.4.7).
+2. [majeur] Bordures des champs quasi invisibles (V3, WCAG 1.4.11). `border-line` (#2a2740) contre le fond mesure 1,36:1 sur la page (`/inscription`, `/connexion`, `/mot-de-passe-oublie`) et 1,27 à 1,32:1 dans la carte du formulaire de trade, soit un seuil de 3:1 à moins de la moitié. La forme du champ ne se lit que par son fond légèrement plus sombre. Même chose pour les selects, la zone de texte et le champ date.
+3. [mineur] Placeholder « BTC/USDT » à 3,61:1 (seuil 4,5:1) : `placeholder:text-dim/60`. Écrans `/app` et la page de modification.
+4. [mineur] Libellés de la scène de l'accueil petits à 375 px : le SVG est réduit à 277 px de large, soit des textes de 9 px (13,6 px à 1280 px). Lisibles mais petits.
+5. [mineur] Formulaire de trade avec erreurs de validation, à 1280 px : le select « Sens » s'étire (environ 56 px contre 45 px pour les champs voisins) quand le champ voisin affiche un message d'erreur, et sa position se décale par rapport à « Paire ».
+6. [mineur] Le pied de page (liens légaux) n'est pas aligné avec la colonne de contenu : à 1280 px, il commence à x=328 alors que le formulaire de `/inscription` commence à x=472, et que le texte de l'accueil commence à x=152 pour des liens centrés.
+7. [mineur, information] États désactivés (pendant l'envoi ou avant l'hydratation) : le bouton principal à 50 % d'opacité tombe à 2,1:1 sur sa partie violette (3,4:1 sur la partie claire). Les composants désactivés sont exemptés de WCAG, donc ce n'est pas bloquant. Le bouton « Supprimer mon compte » en rose désactivé est à 3:1.
+8. [mineur, hors thème] Les pages `/cgu` et `/mentions-legales` affichent encore « [À COMPLÉTER] » et un bandeau « Brouillon ». Ce n'est pas un défaut d'apparence, mais c'est visible par le client.
+
+## V4/V5/V6 en détail
+- Cases à cocher : fond grisé, visible dans le thème (`color-scheme: dark`). La case cochée du formulaire de suppression est bleu clair. Anneau de focus visible.
+- Listes déroulantes : texte `rgb(241,238,252)` et `color-scheme: dark` sur les options. La liste native ouverte n'apparaît pas sur les captures Playwright (voir « Non couvert »).
+- Champ date : icône du calendrier visible ; le focus de chaque segment est repérable.
+- Sélection de texte : texte clair sur fond violet semi-transparent, lisible dans un champ et dans du texte courant.
+- Scène : aux deux largeurs, 3 libellés (« Trade », « Erreur notée », « Bilan »), sans chevauchement ni coupure (mesure des cadres : écarts de 10 à 60 px). Elle a `role="img"` et `aria-label="Un trade noté, l'erreur associée, puis le bilan."`, plus une légende en `sr-only`. Sans `prefers-reduced-motion` : 11 animations en cours. Avec `emulateMedia({reducedMotion:'reduce'})` : 0 animation, 0 nom d'animation actif, aux deux largeurs.
+
+## Non couvert
+- Remplissage automatique du navigateur : Chromium headless ne le déclenche pas, et le CSS ne contient aucune règle `:-webkit-autofill`. Le rendu par défaut de Chrome en `color-scheme: dark` est probablement lisible, mais je ne l'ai pas vu.
+- Liste déroulante native ouverte : le menu natif n'est pas rendu dans les captures. J'ai seulement mesuré les couleurs calculées.
+- Fond du texte sur les halos : le fond de page est supposé uni (#0c0b14) dans le calcul. Les halos violets sont à moins de 22 % d'opacité et ne changent pas les verdicts, mais je ne les ai pas échantillonnés pixel par pixel.
+- Effets de survol (`hover`) : non mesurés.
+- Dans les captures pleine page à 375 px, une bande de fond plus claire apparaît à environ 240–275 px de haut. C'est vraisemblablement un artefact de `background-attachment: fixed` en capture pleine page ; je n'ai pas pu le confirmer à l'écran réel.

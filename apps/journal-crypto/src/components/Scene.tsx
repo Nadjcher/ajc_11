@@ -59,7 +59,7 @@ export function Scene({ nodes, links, caption }: Props) {
               className={node.label ? undefined : "scene-blink"} style={{ animationDelay: `${index * -0.37}s` }}
             />
             {node.label && (
-              <text x={node.x} y={node.y - 16} textAnchor="middle" fontSize="13" fill="var(--color-fg)" fontFamily="var(--font-display)">
+              <text x={node.x} y={node.y - 18} textAnchor="middle" fontSize="17" fill="var(--color-fg)" fontFamily="var(--font-display)">
                 {node.label}
               </text>
             )}

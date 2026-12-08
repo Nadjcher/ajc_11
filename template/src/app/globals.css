@@ -11,7 +11,8 @@
   --color-void: #0c0b14; /* fond de page */
   --color-panel: #15141f; /* cartes */
   --color-raised: #1d1b2b; /* survol, éléments posés sur une carte */
-  --color-line: #2a2740; /* bordures discrètes */
+  --color-line: #2a2740; /* séparateurs décoratifs */
+  --color-edge: #7772a0; /* contour des champs : au moins 3:1 sur le fond et sur les cartes */
   --color-fg: #f1eefc; /* texte */
   --color-dim: #aaa5c6; /* texte secondaire (contraste > 7:1 sur le fond) */
   --color-neon: #a78bfa; /* accent principal : actions */
@@ -27,34 +28,36 @@
   --shadow-neon: 0 10px 30px -8px rgb(124 108 246 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
-:root {
-  color-scheme: dark;
-}
+/* Dans la couche de base : les utilitaires des composants (contour des boutons, par exemple) gardent la priorité. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
 
-body {
-  color: var(--color-fg);
-  background-color: var(--color-void);
-  /* Deux halos diffus : le décor ne dépend d'aucune image. */
-  background-image:
-    radial-gradient(48rem 30rem at 12% -6rem, rgb(124 108 246 / 0.22), transparent 70%),
-    radial-gradient(40rem 28rem at 92% 18%, rgb(196 181 253 / 0.1), transparent 70%);
-  background-attachment: fixed;
-}
+  body {
+    color: var(--color-fg);
+    background-color: var(--color-void);
+    /* Deux halos diffus : le décor ne dépend d'aucune image. */
+    background-image:
+      radial-gradient(48rem 30rem at 12% -6rem, rgb(124 108 246 / 0.22), transparent 70%),
+      radial-gradient(40rem 28rem at 92% 18%, rgb(196 181 253 / 0.1), transparent 70%);
+  }
 
-h1,
-h2 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
 
-::selection {
-  background: rgb(167 139 250 / 0.35);
-}
+  ::selection {
+    background: rgb(167 139 250 / 0.35);
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-pulse);
-  outline-offset: 3px;
+  :focus-visible {
+    outline: 2px solid var(--color-pulse);
+    outline-offset: 3px;
+  }
 }
 
 /* Scène isométrique de la page d'accueil. */
