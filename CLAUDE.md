@@ -1,7 +1,7 @@
 # Usine à SaaS
 
 Chaque SaaS vit dans `apps/<slug>/`, copié depuis `template/` (Next.js, TypeScript, Tailwind, Drizzle sur Postgres, Better Auth, Zod, Vitest, Playwright).
-On avance par étapes avec `/usine <étape> <slug>` : cadrage → spec → build → qa → lancement.
+On avance par étapes avec `/usine <étape> <slug>` : cadrage → expert → spec → build → expert → qa → lancement. L'agent `qa` vérifie que l'app fait ce que dit la spec ; l'agent `expert`, qui connaît le métier visé, vérifie que la spec dit ce qu'il faut.
 
 ## Garde-fous
 Les interdits ne reposent pas sur ce fichier : ils sont appliqués par `.claude/hooks/` avant chaque action, et un tour ne se termine pas tant que du code modifié n'a pas repassé la barrière. Si une action est refusée, ne pas chercher à la contourner : expliquer à l'humain ce qui était visé.

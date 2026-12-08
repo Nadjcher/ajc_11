@@ -10,6 +10,8 @@ Si l'idée est trop vague pour nommer un client précis, poser trois questions a
 Statut : brouillon
 
 # <Nom> — brief
+## Domaine
+Le métier de l'expert qui relira ce brief puis l'app, en une ligne précise (« facturation et recouvrement pour indépendants en France », pas « finance »).
 ## Client
 Qui exactement (métier, taille), et dans quelle situation il a le problème.
 ## Problème
@@ -31,4 +33,4 @@ Comptes, paiement, e-mail, services tiers : oui/non pour chacun.
 Règles :
 - Tout chiffre de marché non sourcé est marqué « estimation ». Ne pas inventer de statistiques.
 - Si l'idée paraît faible, le dire dans « Hypothèses à risque » plutôt que l'enjoliver.
-- Terminer en demandant à l'humain de relire puis d'écrire `Statut : validé` en première ligne.
+- Terminer en indiquant l'étape suivante, `/usine expert <slug>` : le brief est relu par l'expert du domaine avant que l'humain le valide en écrivant `Statut : validé` en première ligne.

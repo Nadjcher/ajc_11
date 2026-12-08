@@ -1,5 +1,8 @@
 <!-- Relecture métier par un agent expert facturation, 8 décembre 2026. Rapport enregistré tel quel. Les points de droit sont à faire confirmer par un juriste. -->
-# Relecture métier de « Suivi Factures »
+# Expert facturation et recouvrement pour indépendants — suivi-factures — mode app — 2026-12-08
+Avis : À REPRENDRE (avis attribué après coup : ce passage précède le format de rapport de l'agent `expert`)
+
+## Relecture métier de « Suivi Factures »
 
 Lecture seule : aucun fichier modifié, rien exécuté. Fichiers lus dans `/home/user/ajc_11/apps/suivi-factures` : `docs/brief.md`, `docs/spec.md`, `src/features/invoices/{reminder,status,input}.ts`, `src/app/page.tsx`, `src/app/cgu/page.tsx`, `src/app/confidentialite/page.tsx`, `src/legal/config.ts`.
 

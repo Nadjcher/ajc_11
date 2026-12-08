@@ -2,7 +2,7 @@
 name: spec
 description: Étape 2 de l'usine. Transforme un brief validé en spécification testable (parcours, écrans, données, critères d'acceptation numérotés). À utiliser pour /usine spec.
 ---
-Lire `apps/<slug>/docs/brief.md` (doit commencer par `Statut : validé`). Produire `apps/<slug>/docs/spec.md`. Aucun code à cette étape.
+Lire `apps/<slug>/docs/brief.md` (doit commencer par `Statut : validé`). Lire aussi `apps/<slug>/docs/expert.md` (relecture du brief par l'expert du domaine) : les règles du métier qu'il signale entrent dans la spec, sous forme de règles et de critères. S'il n'existe pas, le signaler et s'arrêter. Produire `apps/<slug>/docs/spec.md`. Aucun code à cette étape.
 
 ```
 Statut : brouillon

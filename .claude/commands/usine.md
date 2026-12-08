@@ -1,10 +1,10 @@
 ---
-description: Fait avancer un SaaS d'une étape (cadrage, spec, build, qa, lancement)
-argument-hint: <étape> <slug> [idée en une phrase]
+description: Fait avancer un SaaS d'une étape (cadrage, expert, spec, build, qa, lancement)
+argument-hint: <étape> <slug> [idée en une phrase | domaine de l'expert]
 ---
 Arguments : $ARGUMENTS
 
-Premier mot = étape, deuxième = slug (minuscules et tirets), le reste = idée (cadrage seulement).
+Premier mot = étape, deuxième = slug (minuscules et tirets), le reste = idée (cadrage) ou domaine (expert, si le brief n'a pas de section « Domaine »).
 Si l'étape ou le slug manque, ou si l'étape est inconnue, le dire et s'arrêter.
 
 Exécuter **une seule étape**, puis s'arrêter avec un résumé de cinq lignes au plus et la commande de l'étape suivante.
@@ -12,14 +12,28 @@ Exécuter **une seule étape**, puis s'arrêter avec un résumé de cinq lignes 
 | Étape | Prérequis | Action | Livrable |
 |---|---|---|---|
 | cadrage | une idée | skill `cadrage` | `apps/<slug>/docs/brief.md` |
-| spec | brief validé | skill `spec` | `apps/<slug>/docs/spec.md` |
+| expert | un brief (mode brief) ou un gate vert (mode app) | agent `expert` | `apps/<slug>/docs/expert.md` |
+| spec | brief validé, relu par l'expert | skill `spec` | `apps/<slug>/docs/spec.md` |
 | build | spec validée | skill `build` | code, page d'accueil, gate vert |
-| qa | gate vert | agent `qa` | `apps/<slug>/docs/qa.md` |
-| lancement | QA « LIVRABLE » | skill `lancement` | textes de lancement, liste avant ouverture (aucun code) |
+| qa | gate vert, app relue par l'expert | agent `qa` | `apps/<slug>/docs/qa.md` |
+| lancement | QA « LIVRABLE », aucun point « indispensable » de l'expert resté ouvert | skill `lancement` | textes de lancement, liste avant ouverture (aucun code) |
 
 Si le prérequis manque, ne pas l'inventer : le signaler et s'arrêter.
 
 Un brief ou une spec est « validé » quand sa première ligne est `Statut : validé`. Seul l'humain écrit cette ligne.
+
+L'ordre complet : cadrage → expert (brief) → spec → build → expert (app) → qa → lancement.
+
+## Étape expert
+Le contrôle qualité vérifie que l'app fait ce que dit la spec ; l'expert vérifie que la spec dit ce qu'il faut. Il passe deux fois.
+1. Mode : `brief` si `apps/<slug>/package.json` n'existe pas, `app` sinon.
+2. Lancer l'agent `expert` avec uniquement : le slug, le mode, le domaine. Ne lui transmettre ni résumé ni avis.
+3. Ajouter son rapport tel quel à la fin de `apps/<slug>/docs/expert.md` (un rapport par passage, le fichier garde l'historique).
+4. Montrer à l'humain l'avis et les erreurs « indispensable ». Ne rien corriger de sa propre initiative : l'humain choisit ce qu'il retient.
+   - Mode brief : les corrections retenues vont dans le brief **avant** sa validation.
+   - Mode app : ce qui change le comportement décrit par la spec modifie la spec, que l'humain revalide ; le reste se corrige avec le skill `build`. Ce qui est écarté va dans `docs/backlog.md` avec la raison.
+5. Un avis « À ABANDONNER OU REPOSITIONNER » arrête la chaîne : c'est à l'humain de décider de la suite.
+6. Si une étape suivante est demandée sans relecture de l'expert, le signaler et s'arrêter. L'humain peut passer outre en le disant.
 
 ## Étape qa
 1. Lancer l'agent `qa` avec uniquement : le slug. Ne lui transmettre ni résumé ni avis sur le code.
