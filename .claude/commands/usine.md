@@ -57,3 +57,11 @@ L'humain suit l'usine sur une page visuelle : https://claude.ai/artifact/DBAeVj2
 - `n.<poste>` pour le poste franchi, parmi `idee`, `cadrage`, `expert1` (expert sur le brief), `spec`, `build`, `expert2` (expert sur l'app), `qa`, `lancement` : `s` (même liste que `pillEtat` : `human` = attend une décision de l'humain, `bad` = arrêt, `warn` = réserve, `skip` = poste sauté), `t` (une ligne de 60 caractères au plus), `v` (le verdict tel que l'agent l'a rendu), `d` (deux à quatre phrases simples, sans jargon), `src` (chemin du fichier qui fait foi).
 Mettre aussi à jour la collection `decisions` (un document par décision attendue de l'humain : `ordre`, `titre`, `detail` ; supprimer celles qui sont prises) et `reglages/page` (`maj` : la date du jour en toutes lettres).
 N'écrire que ce qui est dans les fichiers du dépôt : un verdict non rendu ne s'invente pas. Si l'outil n'est pas disponible, le dire dans le résumé au lieu de passer sous silence.
+
+### Portefeuille d'idées
+La même page tient le portefeuille d'idées de l'humain, dans la collection `idees` (un document par idée : `titre`, `detail`, `statut`, `origine`, `creeLe` en date ISO, `ordre` nombre croissant, `slug` une fois cadrée). Statuts : `nouvelle` (à cadrer), `a-etudier`, `cadree`, `ecartee`. L'humain y ajoute ses idées lui-même.
+- Si l'humain demande de cadrer « une idée du portefeuille » sans la donner, lire `idees` et lui proposer celles en `nouvelle`.
+- Après un cadrage : passer l'idée correspondante à `cadree` avec son `slug` (la créer si elle n'y était pas).
+- Quand l'humain arrête un produit ou une idée : la passer à `ecartee`, avec la raison en une phrase dans `detail`.
+- Chaque piste de la section « Mieux à faire » de l'expert que l'humain n'a pas refusée s'ajoute en `a-etudier`, avec `origine` : « expert, sur <produit> ».
+Ne jamais supprimer une idée de l'humain : seul lui le fait, depuis la page.
