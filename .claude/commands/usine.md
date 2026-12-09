@@ -77,3 +77,9 @@ Chaque document de `produits` peut porter un champ `plan`, que la page dessine e
 - `plan.criteres` : `{faits, total}` (critères d'acceptation vérifiés par un test vert) ; `plan.barriere` : `{faites, total}` (étapes de la barrière au vert).
 - Étape spec : écrire le plan complet, tous les écrans en `a-faire`, d'après la section « Écrans » de la spec. Étape build : passer un écran à `fait` quand ses critères ont un test vert, et tenir les deux compteurs à jour. Ne dessiner que les écrans que la spec décrit.
 - Un écran peut porter `capture` (`shots/<nom>.jpg`) : la page affiche alors l'écran réel par-dessus sa maquette. Les captures sont des fichiers publiés avec la page ; en ajouter demande de la republier, ce qui se fait à la demande de l'humain, pas à chaque étape.
+
+### Note d'une idée
+Chaque idée du portefeuille a son couloir sur la page, de l'idée au SaaS, et une note sur 25 : cinq critères de 1 (faible) à 5 (fort) dans le champ `note` du document `idees/<id>` : `probleme` (réel et fréquent), `paiement` (quelqu'un paierait), `concurrence` (peu d'alternatives gratuites), `construction` (simple à construire), `risque` (peu de risque légal ou réglementaire). Avec `notePar` (qui a noté) et `noteRaison` (une phrase, faits à l'appui).
+- Le cadrage propose une note, `notePar` : « cadrage ». Après le rapport de l'expert, la réviser d'après ce qu'il a vérifié, `notePar` : « expert, d'après son rapport ».
+- Une note se justifie comme un avis : pas de 4 ou 5 en `concurrence` sans avoir cherché les alternatives, pas de note sur ce qui n'a pas été vérifié (laisser le critère vide).
+- Si `notePar` vaut « vous », c'est l'humain qui a noté : ne pas écraser sa note, lui dire en quoi celle de l'expert diffère.
