@@ -95,3 +95,36 @@ Sans objet en mode brief.
 - 3Commas, tarifs : https://3commas.io/pricing
 - Bitsgap, tarifs : https://bitsgap.com/pricing
 - Fiscalité 2026 : https://www.moneyvox.fr/impot/actualites/108257/impots-2026-une-hausse-de-la-csg-retroactive-qui-va-alourdir-la-revente-de-vos-cryptos
+
+# Expert trading automatisé de crypto-actifs (particuliers débutants, France) — bots-trading — mode note — 2026-12-09
+
+Note rendue à partir de mon rapport du 2026-12-09 (`/home/user/ajc_11/apps/bots-trading/docs/expert.md`, avis : À ABANDONNER OU REPOSITIONNER) et du brief (`/home/user/ajc_11/apps/bots-trading/docs/brief.md`, statut brouillon). L'idée notée est celle du brief : ordres réels et choix automatique du bot, Pro à 15 € par mois. Un seul chiffre a été cherché en plus, pour le premier critère.
+
+## Note de l'idée
+
+| Critère | Note | Chiffres vérifiés | Source |
+|---|---|---|---|
+| Le problème est réel et fréquent | 2/5 | La population existe : environ 12 % des adultes détiennent des crypto-actifs (étude AMF de juin 2026, plus de 9 000 répondants ; lu dans un résumé de presse, étude non ouverte). Le problème précis (« un débutant perd parce qu'il n'a qu'un bot ») ne repose sur aucune mesure : 1 seule source, une vidéo de formateur que le brief dit non vérifiée. Sur les 3 bots du brief, 1 (achats réguliers) n'a pas de « marché où il gagne ». | https://www.moneyvox.fr/banque/actualites/111535/crypto-actifs-un-francais-sur-cinq-en-detient-ou-en-a-detenu-selon-amf ; brief, section « Problème » |
+| Quelqu'un paierait pour ça | 2/5 | Des gens paient pour des bots : 3Commas à partir de 20 $/mois (15 $ en annuel), Bitsgap à partir de 29 $ (23 $ en annuel). Mais ces clients règlent eux-mêmes leur bot, ce ne sont pas des débutants. Le Pro à 15 € est au prix d'entrée de 3Commas, avec moins de fonctions. | https://3commas.io/pricing ; https://bitsgap.com/pricing |
+| Peu d'alternatives gratuites | 1/5 | 0 € d'abonnement pour les bots grille et DCA natifs de Bybit EU (depuis le 24 septembre 2025). Bitsgap : formule gratuite avec 20 bots en démo. 3Commas : compte démo dans toutes les formules. 2 des 3 bots du brief sont donc gratuits sur une plateforme agréée. | https://www.cointribune.com/en/bybit-eu-introduces-ai-powered-trading-bots-to-help-millions-across-europe-trade-and-invest-with-confidence/ ; https://bitsgap.com/pricing |
+| Simple à construire | 1/5 | 3 bots, connexion à au moins 3 plateformes par les clés des utilisateurs, flux de cours, paiement et comptes. La reconnaissance de l'état du marché (hypothèse 2) n'est pas résolue. L'usine dispose de 0 compte de plateforme et de 0 euro réel : la barrière ne prouverait qu'une simulation. | brief, sections « Première version », « Hypothèses à risque », « Besoins techniques » |
+| Peu de risque légal ou réglementaire | 1/5 | L'exécution automatique sans action du client relève de la gestion de portefeuille selon la doctrine ESMA (Q&A 2463, 7 avril 2025, renvoi à la doctrine MiFID). Agrément PSCA exigé, sans régime transitoire depuis le 2 juillet 2026 ; 31 acteurs autorisés en France. Binance, citée dans le brief, ne sert plus les résidents français depuis le 1er juillet 2026. | https://www.esma.europa.eu/publications-data/questions-answers/2463 ; https://www.amf-france.org/fr/actualites-publications/communiques/communiques-de-lamf/crypto-actifs-la-fin-de-la-periode-de-transition-entre-la-loi-pacte-et-le-reglement-europeen-mica |
+
+Total : 7/25. Ce qui pèse le plus : le risque réglementaire, parce que la seule chose que le produit ajoute au marché gratuit (l'outil active lui-même le bot) est exactement ce qui le fait basculer dans un service soumis à agrément.
+
+## Non vérifié
+- La note du premier critère est la moins bien fondée : aucun chiffre ne mesure combien de débutants utilisent des bots ni combien y perdent. Dix entretiens avec des utilisateurs des bots natifs de Bybit EU ou Kraken la trancheraient.
+- Le chiffre de 12 % de détenteurs vient d'un résumé de presse, l'étude AMF elle-même n'a pas été ouverte. Le baromètre Adan 2026 donnerait 11 % (titre de Cryptoast, non ouvert).
+- Maintien actuel des bots gratuits de Bybit EU : la source date du lancement en 2025.
+- Qualification juridique du service : mon analyse s'appuie sur des résumés de la doctrine ESMA, pas sur le texte intégral du Q&A de 2012 ni du Supervisory Briefing de 2023. Elle relève d'un avocat en droit financier. L'AMF n'a pas de position publiée sur les bots à ma connaissance.
+- Prix Cryptohopper et Waltio, disponibilité de Pionex en France : toujours non relevés ; ils ne changent aucune note.
+
+## Sources
+- AMF, étude sur la détention de crypto-actifs (via MoneyVox) : https://www.moneyvox.fr/banque/actualites/111535/crypto-actifs-un-francais-sur-cinq-en-detient-ou-en-a-detenu-selon-amf
+- Baromètre Adan 2026 (via Cryptoast) : https://cryptoast.fr/11-francais-detiennent-cryptomonnaies/
+- 3Commas, tarifs : https://3commas.io/pricing
+- Bitsgap, tarifs : https://bitsgap.com/pricing
+- Bybit EU, bots : https://www.cointribune.com/en/bybit-eu-introduces-ai-powered-trading-bots-to-help-millions-across-europe-trade-and-invest-with-confidence/
+- ESMA Q&A 2463 : https://www.esma.europa.eu/publications-data/questions-answers/2463
+- AMF, communiqué du 6 juillet 2026 : https://www.amf-france.org/fr/actualites-publications/communiques/communiques-de-lamf/crypto-actifs-la-fin-de-la-periode-de-transition-entre-la-loi-pacte-et-le-reglement-europeen-mica
+- Binance en France : https://fr.euronews.com/2026/06/25/binance-suspend-ses-services-crypto-dans-lue-faute-dagrement-mica

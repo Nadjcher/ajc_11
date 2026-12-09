@@ -257,3 +257,38 @@ Le bilan tient en six chiffres et un tableau par erreur notée. Un praticien le 
 - Stonk Journal, comparaison avec Tradervue : https://stonkjournal.com/articles/stonkjournal-vs-tradervue
 - TradingToolsHub, guide des prix de Stonk Journal (tiers) : https://tradingtoolshub.com/blog/stonk-journal-pricing-guide-2026/
 - Sources du premier passage : voir `apps/journal-crypto/docs/expert.md`.
+
+# Expert trading crypto des particuliers débutants (France) — journal-crypto — mode note — 9 décembre 2026
+
+## Note de l'idée
+
+Note établie à partir de mes deux rapports du 8 décembre 2026 (`/home/user/ajc_11/apps/journal-crypto/docs/expert.md`) et du brief (`/home/user/ajc_11/apps/journal-crypto/docs/brief.md`). Seul le premier critère a demandé une recherche aujourd'hui : mes rapports ne contenaient aucun chiffre sur la taille de la cible.
+
+| Critère | Note | Chiffres vérifiés | Source |
+|---|---|---|---|
+| Le problème est réel et fréquent | 3/5 | 11 % des Français détiennent des crypto-actifs (baromètre Adan/Ipsos 2026), 12 % selon l'AMF (juin 2026, plus de 9 000 adultes) ; 39 % de ceux qui ont vendu l'ont fait pour limiter des pertes déjà importantes. Kraken prend 1 % par achat instantané, soit 2 % ou plus par aller-retour, ce qui suffit à inverser le signe d'un petit trade. Limite : ces chiffres comptent des détenteurs, pas des débutants qui tradent activement ; la part qui a le problème du journal n'est mesurée nulle part. | https://cryptoast.fr/11-francais-detiennent-cryptomonnaies/ ; https://www.moneyvox.fr/banque/actualites/111535/crypto-actifs-un-francais-sur-cinq-en-detient-ou-en-a-detenu-selon-amf ; https://www.kraken.com/help/fees |
+| Quelqu'un paierait pour ça | 2/5 | Les journaux établis se vendent 30 à 99 $ par mois (TradeZella 35, 59 et 99 $ ; Edgewonk 35 $ ou 197 $/an ; Tradervue 29,95 et 49,95 $), mais à des traders confirmés. Pour la cible débutant, les offres relevées sont à 10 $ (Madlytics, Stonk Journal Pro) ou à 0. Aucun chiffre ne montre qu'un débutant paie 5 € : le test n° 2 du brief n'a pas été fait. | https://help.tradezella.com/en/articles/8911582-our-pricing ; https://edgewonk.com/pricing ; https://www.tradervue.com/site/pricing |
+| Peu d'alternatives gratuites | 1/5 | Stonk Journal : saisie manuelle gratuite, illimitée, frais par trade compris. Madlytics : gratuit jusqu'à 25 trades. Le plafond gratuit du brief est de 20 trades, donc en dessous des deux. S'y ajoute le tableur, alternative que le brief nomme lui-même. | https://stonkjournal.com/articles/best-free-trading-journals-2026 ; https://www.capterra.com/p/10045415/Madlytics/ |
+| Simple à construire | 5/5 | 3 fonctions (noter un trade, bilan, plafond et abonnement), 0 service tiers hors socle, pas d'import ni de cours. Mes deux passages du 8 décembre n'ont laissé aucune erreur indispensable. | `/home/user/ajc_11/apps/journal-crypto/docs/brief.md` ; `/home/user/ajc_11/apps/journal-crypto/docs/expert.md` |
+| Peu de risque légal ou réglementaire | 4/5 | Deux règles récentes touchent le secteur sans viser l'app : autorisation MiCA obligatoire depuis le 1er juillet 2026, contrats perpétuels soumis au régime des CFD depuis le 3 décembre 2026. L'app ne commercialise rien et ne recommande rien. Un point retiré : 4 clauses de `src/legal/config.ts` restent à compléter, et la frontière avec le conseil en crypto-actifs n'est pas confirmée par un juriste. | https://www.amf-france.org/fr/actualites-publications/actualites/lautorite-des-marches-financiers-ajuste-sa-mesure-dintervention-sur-les-cfd-pour-clarifier-son ; https://www.amf-france.org/fr/espace-epargnants/actualites-mises-en-garde/entree-en-application-du-reglement-europeen-mica-quelles-consequences-pour-les-detenteurs-de-cryptos |
+
+Total : 15/25. Ce qui pèse le plus est l'existence d'un journal gratuit et sans plafond pour la même saisie manuelle (Stonk Journal) : il tire vers le bas à la fois « alternatives gratuites » et « quelqu'un paierait », alors que la construction et le droit ne posent pas de difficulté.
+
+## Non vérifié
+- Les chiffres Adan et AMF sur la détention viennent des résumés de recherche de ce jour (Cryptoast, MoneyVox) ; je n'ai ouvert ni le baromètre Adan ni la lettre de l'Observatoire de l'épargne de l'AMF. Une troisième étude (mc2i) donne 6 %.
+- Je n'ai trouvé aucun chiffre sur la part des détenteurs qui tradent activement, ni sur ceux qui tiennent ou abandonnent un journal. La note de 3/5 du premier critère repose donc sur la taille de la population, pas sur la fréquence du problème ; le test n° 1 du brief (10 débutants pendant un mois) reste le seul moyen de la mesurer.
+- Les prix de Madlytics viennent de Capterra, pas de l'éditeur. L'existence actuelle de l'offre Pro de Stonk Journal à 10 $ est contestée entre sources. Les prix n'ont pas été revérifiés aujourd'hui : ils datent du 8 décembre 2026.
+- Les réserves juridiques de mes rapports restent entières : texte de la décision AMF non lu (seule l'actualité l'a été), frontière avec le conseil en crypto-actifs à confirmer par un juriste.
+
+## Sources
+- Cryptoast, baromètre Adan 2026 : https://cryptoast.fr/11-francais-detiennent-cryptomonnaies/
+- Adan, baromètre 2026 (source primaire, non ouverte) : https://en.adan.eu/publications/articles/barometre-2026-l-adoption-des-crypto-actifs-en-france-et-en-europe
+- MoneyVox, enquête AMF 2026 : https://www.moneyvox.fr/banque/actualites/111535/crypto-actifs-un-francais-sur-cinq-en-detient-ou-en-a-detenu-selon-amf
+- Kraken, barème des frais : https://www.kraken.com/help/fees
+- TradeZella, prix : https://help.tradezella.com/en/articles/8911582-our-pricing
+- Edgewonk, prix : https://edgewonk.com/pricing
+- Tradervue, prix : https://www.tradervue.com/site/pricing
+- Stonk Journal : https://stonkjournal.com/articles/best-free-trading-journals-2026
+- Madlytics (Capterra) : https://www.capterra.com/p/10045415/Madlytics/
+- AMF, CFD et contrats perpétuels, 3 décembre 2026 : https://www.amf-france.org/fr/actualites-publications/actualites/lautorite-des-marches-financiers-ajuste-sa-mesure-dintervention-sur-les-cfd-pour-clarifier-son
+- AMF, entrée en application de MiCA, 27 juillet 2026 : https://www.amf-france.org/fr/espace-epargnants/actualites-mises-en-garde/entree-en-application-du-reglement-europeen-mica-quelles-consequences-pour-les-detenteurs-de-cryptos

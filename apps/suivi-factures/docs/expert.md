@@ -348,3 +348,35 @@ Exemple du QA (Camille Roux, F-2026-014, 1 200 €, échue le 26 novembre 2026).
 - [Indy — tarifs](https://www.indy.fr/tarifs/)
 - [Abby — tarifs](https://abby.fr/tarifs)
 - [Qonto — facturation pour freelances](https://qonto.com/fr/invoicing/freelance)
+
+# Expert facturation et recouvrement amiable pour indépendants — suivi-factures — mode note — 2026-12-09
+
+## Note de l'idée
+
+Note rendue à partir de mes deux rapports du 8 décembre 2026 (`/home/user/ajc_11/apps/suivi-factures/docs/expert.md`) et du brief (`/home/user/ajc_11/apps/suivi-factures/docs/brief.md`). Deux points ont été revérifiés aujourd'hui : un chiffre manquait pour le premier critère, et le calendrier de la réforme pouvait avoir bougé.
+
+| Critère | Note | Chiffres vérifiés | Source |
+|---|---|---|---|
+| Le problème est réel et fréquent | 4/5 | Retard de paiement moyen en France de 13,4 jours fin 2025 ; plus d'une grande entreprise sur deux règle ses fournisseurs au-delà du délai légal (page publiée le 24 septembre 2026, lue aujourd'hui). Aucun chiffre propre aux freelances n'a été vérifié, d'où 4 et non 5. | https://www.banque-france.fr/fr/actualites/rapport-de-lobservatoire-des-delais-de-paiement-2025 |
+| Quelqu'un paierait pour ça | 1/5 | Le brief demande 4 € par mois pour le suivi et la relance manuelle. Henrri les donne à 0 €, avec l'émission conforme en plus. Le marché ne fait payer que la relance automatique : 9 ou 12 € HT chez Indy, 15 € HT chez Abby. | https://www.henrri.com/tarifs/ ; https://www.indy.fr/tarifs/ ; https://abby.fr/tarifs |
+| Peu d'alternatives gratuites | 1/5 | 4 offres à 0 € relevées sur les sites des éditeurs le 8 décembre : Henrri, Indy Essentiel, Abby Basique, Qonto Facturation. S'y ajoute le tableur. | mêmes adresses ; https://qonto.com/fr/invoicing/freelance |
+| Simple à construire | 5/5 | 3 fonctions, 5 champs par facture, 2 textes de relance, 0 service tiers ; comptes, paiement et pages légales viennent du socle. | `/home/user/ajc_11/apps/suivi-factures/docs/brief.md` |
+| Peu de risque légal ou réglementaire | 2/5 | L'émission par plateforme agréée devient obligatoire le 1er septembre 2027 pour les PME et micro-entreprises, dans moins de 9 mois : le client « sans logiciel de facturation » disparaît en B2B. Le Sénat a rejeté les allègements le 28 novembre 2026. 3 points restent à trancher par un juriste (prix HT/TTC, CGU consommateur, sous-traitance RGPD). Le produit lui-même est peu exposé : ni pénalités calculées, ni mise en demeure. | https://entreprendre.service-public.gouv.fr/vosdroits/F31808 ; https://www.economiematin.fr/?p=246050 ; https://www.legalvision.fr/cabinet-formalites-juridiques/tribune-juridique/facturation-electronique-pme-calendrier-2027/ |
+
+Total : 13/25. Ce qui pèse le plus : le suivi et la relance manuelle que l'idée vend 4 € par mois sont donnés à 0 € par au moins un concurrent qui émet aussi la facture, et l'obligation du 1er septembre 2027 retire la cible.
+
+## Non vérifié
+- **Vote au Sénat** : le vote solennel sur le PLF 2027 était annoncé pour aujourd'hui, 9 décembre, puis une commission mixte paritaire mi-décembre. Je n'ai trouvé aucun compte rendu du résultat. Un report voté pour les micro-entreprises remonterait la note du dernier critère, pas celles des critères 2 et 3 ; à revérifier après la commission mixte paritaire.
+- **Chiffres propres aux freelances** : « 53 % des freelances ont du mal à se faire payer rapidement » (Malt/BCG, cité par un tiers) et « 89 % des entreprises touchées » (Coface) n'ont été vus que dans des résultats de recherche. Je ne les ai pas retenus pour la note.
+- **Paliers gratuits** : le suivi des paiements chez Abby et les relances chez Qonto sans compte ne sont pas précisés sur leurs pages. La note des critères 2 et 3 tient sur Henrri et Indy seuls.
+- **Simple à construire** : chiffres tirés du brief, pas du code, que ce mode ne fait pas relire.
+
+## Sources
+- [Banque de France — Rapport de l'Observatoire des délais de paiement 2025 (24 septembre 2026)](https://www.banque-france.fr/fr/actualites/rapport-de-lobservatoire-des-delais-de-paiement-2025)
+- [Henrri — tarifs](https://www.henrri.com/tarifs/)
+- [Indy — tarifs](https://www.indy.fr/tarifs/)
+- [Abby — tarifs](https://abby.fr/tarifs)
+- [Qonto — facturation pour freelances](https://qonto.com/fr/invoicing/freelance)
+- [Service-Public Entreprendre F31808 — échéance 2027 pour PME et micro-entreprises](https://entreprendre.service-public.gouv.fr/vosdroits/F31808)
+- [Économie Matin — rejet des assouplissements au Sénat (4 décembre 2026)](https://www.economiematin.fr/?p=246050)
+- [LegalVision — calendrier sous tension (24 novembre 2026)](https://www.legalvision.fr/cabinet-formalites-juridiques/tribune-juridique/facturation-electronique-pme-calendrier-2027/)
