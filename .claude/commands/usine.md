@@ -70,3 +70,9 @@ Ne jamais supprimer une idée de l'humain : seul lui le fait, depuis la page.
 La page est organisée par portefeuille : un thème qui regroupe des idées et le cycle de vie de leurs produits. Collection `portefeuilles` (`nom`, `detail` en une phrase, `ordre`). Chaque document de `produits` et de `idees` porte un champ `portefeuille` (l'identifiant du portefeuille).
 - À la création d'un produit, lui donner le `portefeuille` de l'idée dont il vient ; à défaut, celui dont le thème correspond, sinon demander à l'humain. Ne créer un portefeuille que si l'humain le demande ou si aucun ne convient, et le lui dire.
 - Une piste de l'expert ajoutée au portefeuille d'idées prend le `portefeuille` du produit relu.
+
+### Plan de construction de l'app
+Chaque document de `produits` peut porter un champ `plan`, que la page dessine en maquettes filaires : l'humain y voit comment l'app va se construire, écran par écran.
+- `plan.ecrans` : un élément par écran de la spec, dans l'ordre du parcours : `nom`, `route`, `etat` (`a-faire`, `fait`, ou `a-vous` si l'écran attend une décision de l'humain), `blocs` (sept au plus, de haut en bas, chacun `{t, l}` avec `t` parmi `titre`, `texte`, `formulaire`, `bouton`, `liste`, `chiffres`, `tableau`, `image`, et `l` un libellé de 24 caractères au plus).
+- `plan.criteres` : `{faits, total}` (critères d'acceptation vérifiés par un test vert) ; `plan.barriere` : `{faites, total}` (étapes de la barrière au vert).
+- Étape spec : écrire le plan complet, tous les écrans en `a-faire`, d'après la section « Écrans » de la spec. Étape build : passer un écran à `fait` quand ses critères ont un test vert, et tenir les deux compteurs à jour. Ne dessiner que les écrans que la spec décrit.
