@@ -65,3 +65,8 @@ La même page tient le portefeuille d'idées de l'humain, dans la collection `id
 - Quand l'humain arrête un produit ou une idée : la passer à `ecartee`, avec la raison en une phrase dans `detail`.
 - Chaque piste de la section « Mieux à faire » de l'expert que l'humain n'a pas refusée s'ajoute en `a-etudier`, avec `origine` : « expert, sur <produit> ».
 Ne jamais supprimer une idée de l'humain : seul lui le fait, depuis la page.
+
+### Portefeuilles
+La page est organisée par portefeuille : un thème qui regroupe des idées et le cycle de vie de leurs produits. Collection `portefeuilles` (`nom`, `detail` en une phrase, `ordre`). Chaque document de `produits` et de `idees` porte un champ `portefeuille` (l'identifiant du portefeuille).
+- À la création d'un produit, lui donner le `portefeuille` de l'idée dont il vient ; à défaut, celui dont le thème correspond, sinon demander à l'humain. Ne créer un portefeuille que si l'humain le demande ou si aucun ne convient, et le lui dire.
+- Une piste de l'expert ajoutée au portefeuille d'idées prend le `portefeuille` du produit relu.
