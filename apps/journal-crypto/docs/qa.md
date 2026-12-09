@@ -510,3 +510,51 @@ Tous les cas passent.
 - Pages légales : toujours en brouillon (champs « [À COMPLÉTER] », bandeau visible sur `/cgu`, `/confidentialite`, `/mentions-legales`). À remplir avant la mise en production ; hors périmètre de cette révision.
 - Navigateurs autres que Chromium, et lecteur d'écran réel : seuls les attributs d'accessibilité ont été vérifiés.
 - Décalage de fuseau horaire sur la date de clôture (tolérance « jusqu'au lendemain en temps universel ») : non rejoué.
+
+<!-- Après la passe de finition et le correctif des formulaires, tour 1 -->
+# QA journal-crypto — 2026-12-09
+Verdict : LIVRABLE (sous réserve des mentions légales à compléter par l'humain, voir Défauts)
+
+Gate : `npm run gate` dans `/home/user/ajc_11/apps/journal-crypto` a donné « GATE: VERT ». Les 10 étapes sont vertes : tests non neutralisés, critères couverts, secrets, dépendances, types, lint, migrations, tests unitaires et couverture, build, e2e.
+
+Relecture des tests e2e (`/home/user/ajc_11/apps/journal-crypto/e2e/*.spec.ts`) : ils ne trichent pas. Ils vérifient les textes et montants affichés (`+20,00`, `−20,00`, `67 %`, `2,50`, `—`), la conservation de la saisie, le « Page introuvable » du second compte, les requêtes forgées sur `input[name=id]`, les 20 trades, le passage Pro et la résiliation.
+
+J'ai aussi rejoué les parcours moi-même avec Playwright sur `next start -p 3200`, base embarquée neuve, deux comptes. Les scripts sont dans `/tmp/claude-0/s/865376795802/scratchpad/qa/`. J'ai arrêté le serveur à la fin.
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| CA-1 | OK | Sur un compte neuf, « Aucun trade pour l'instant » est visible (mon script, 2e exécution). Le gate e2e passe aussi. |
+| CA-2 | OK | « BTC/EUR · Long · +20,00 » observé. Le sens par défaut est `achat`. Un double clic sur « Ajouter » n'a créé qu'un seul trade. |
+| CA-3 | OK | Le gate e2e (CA-3) est vert : Short, `−20,00`, et `+19,00` pour une vente rachetée plus bas. Je n'ai pas rejoué ce cas moi-même. |
+| CA-4 | OK | Observé : champs vides, prix à zéro ou non numérique, date future et 9 décimales donnent chacun un message sous le champ. Rien n'est ajouté. |
+| CA-5 | OK | Modifier un trade, saisir un prix de sortie de 111 puis enregistrer a donné le résultat `+110,80` (frais déduits) dans la liste. |
+| CA-6 | OK (gate e2e) | Le parcours « Annuler, puis Confirmer la suppression, puis rechargement » est vert dans le gate. Je ne l'ai pas rejoué à la main. |
+| CA-7 | OK | Le 2e compte voit une liste vide et un bilan vide, et obtient « Page introuvable » sur l'URL du trade du 1er. |
+| CA-8 | OK | J'ai rejoué avec les cookies de Bob l'action serveur capturée chez Alice, avec l'identifiant d'Alice et un prix modifié. Réponse « Ce trade est introuvable. », et le trade d'Alice est inchangé. |
+| CA-9 | OK | Le bilan d'un compte sans trade affiche « Notez au moins un trade pour voir votre bilan. » |
+| CA-10 | OK partiel | Observé sur un bilan réel : arrondi, taux 50 %, gain moyen `+7,45`, perte moyenne et rapport `—` (sans perdant), phrase du rapport présente. Les trois cas à `+20/−10/+30` sont couverts par le gate e2e vert. |
+| CA-11 | OK (gate e2e) | Le tableau « Résultat de vos trades, par erreur notée » et la ligne « Sans erreur notée » (6 trades, `+22,35`) sont observés. Les lignes « Pas de plan » à `−15,00` et `+20,00` ne sont vues que dans le gate e2e. |
+| CA-12 | OK (gate e2e) | Le e2e remplit 20 trades, vérifie le refus du 21e avec lien vers l'abonnement, puis la suppression qui libère une place. Je ne l'ai pas rejoué à la main. |
+| CA-13 | OK (gate e2e) | Le e2e couvre le paiement simulé, le 21e trade accepté, la résiliation (21 trades gardés) et le refus d'un nouvel ajout. Je ne l'ai pas rejoué à la main. |
+| CA-14 | OK | Sans session, `/app`, `/app/bilan`, `/app/compte`, `/app/abonnement` et `/app/trades/<uuid>` (ou une valeur invalide) renvoient vers `/connexion`. |
+| CA-15 | OK partiel | Observé : frais `0,1` sur un trade 0,1 → 0,3 donne `+0,10`. Frais vides = 0. Le e2e vert couvre `−0,40`, `0 %`, `+2,00`, et le refus de `-1` et `abc`. |
+| CA-16 | OK | Texte de `/` relevé : « frais déduits quand vous les saisissez », positions vendeuses, limite sur les coûts de financement et la liquidation, réponse « Non. » pour les impôts. Absents : « vrai résultat » et « ce que chacune vous a coûté ». Les aides et l'exemple `BTC/EUR` sont vérifiés par le gate e2e. |
+
+Autres vérifications observées :
+- **Mobile 375 px** : aucun débordement horizontal sur `/`, `/app`, `/app/bilan`, `/app/abonnement`, `/app/compte`, `/cgu`, `/connexion`, `/inscription`. L'ajout d'un trade fonctionne.
+- **Console navigateur** : aucune erreur sur tous mes parcours.
+- **Limites côté serveur** : en retirant `maxlength` du formulaire, une paire de 25 caractères et une raison de 600 caractères sont refusées avec leur message. `1e30` est refusé.
+- **Caractères spéciaux** : `é'"<b>&;--` et `' OR 1=1;-- 🚀` sont enregistrés et affichés comme du texte (paire mise en majuscules).
+- **Page d'accueil** : prix de 5 €/mois et 20 trades gratuits corrects. Aucun témoignage ni chiffre inventé. Chaque promesse a été vue fonctionner : calcul, sens, erreurs, bilan.
+- **`/app/compte`** : l'export JSON contient le trade créé pendant mes parcours et aucune donnée du second compte. Pour un visiteur non connecté, il répond 307. Après suppression du compte (mot de passe et case cochée), `/app` renvoie vers `/connexion` et la connexion échoue avec « E-mail ou mot de passe incorrect ». Le compte d'un autre utilisateur est intact.
+- **Code** : pas de `console.log` ni de secret en dur. Les seuls `TODO` sont les marqueurs `[À COMPLÉTER]` de `/home/user/ajc_11/apps/journal-crypto/src/legal/config.ts`.
+
+## Défauts
+1. [mineur, à signaler à l'humain avant le lancement] Mentions légales, CGU et confidentialité contiennent encore `[À COMPLÉTER]` : éditeur, adresse, immatriculation, TVA, directeur de publication, contact, hébergeur, médiateur. Les pages se déclarent « brouillon ». Ce sont des informations que seul l'humain peut fournir, et elles sont obligatoires avant une mise en ligne publique.
+2. [mineur] Après suppression d'un compte, je n'ai pas lu la base pour confirmer la disparition des lignes. J'ai seulement vu que la connexion échoue et que la session est invalide.
+
+## Non couvert
+- CA-3, CA-6, CA-12 et CA-13, la liste complète du CA-10, la ligne « Pas de plan » du CA-11, ainsi que le refus des frais négatifs ou non numériques (CA-15), ne sont observés que via le gate e2e vert de cette exécution. Je ne les ai pas rejoués à la main.
+- Pas de test sur un vrai Postgres ni sur Stripe : le paiement est simulé et la base est embarquée (PGLite).
+- Les e-mails ne sont lus que dans la boîte de test locale (`/api/dev/outbox`). Pas de test avec Resend.
+- Pas de vérification de la lisibilité sur d'autres navigateurs que Chromium.
