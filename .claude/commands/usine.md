@@ -49,3 +49,11 @@ Le contrôle qualité vérifie que l'app fait ce que dit la spec ; l'expert vér
 2. Écrire son rapport tel quel dans `apps/<slug>/docs/qa.md`.
 3. Si le verdict est « À CORRIGER » : corriger avec le skill `build`, puis relancer l'agent `qa`.
 4. Trois tours au maximum. Au-delà, s'arrêter et exposer à l'humain ce qui bloque.
+
+## Page de l'atelier (à tenir à jour à chaque étape)
+L'humain suit l'usine sur une page visuelle : https://claude.ai/artifact/DBAeVj2EKs33E3ApVKXkfc. Elle lit une base de données ; on la met à jour avec l'outil `ArtifactData` (le charger avec ToolSearch), sans republier la page.
+À la fin de chaque étape, avant le résumé, mettre à jour le document `produits/<slug>` (le lire d'abord pour avoir sa `version`, puis `update` avec `if_version` ; le créer avec `set` pour un nouveau produit) :
+- `ordre` (nombre, rang d'affichage), `name`, `pill` (état en quelques mots), `pillEtat` (`ok`, `warn`, `bad`, `human` ou `skip`), `etat` (`en-cours`, `prete`, `en-ligne`, `arretee` ou `essai`) ;
+- `n.<poste>` pour le poste franchi, parmi `idee`, `cadrage`, `expert1` (expert sur le brief), `spec`, `build`, `expert2` (expert sur l'app), `qa`, `lancement` : `s` (même liste que `pillEtat` : `human` = attend une décision de l'humain, `bad` = arrêt, `warn` = réserve, `skip` = poste sauté), `t` (une ligne de 60 caractères au plus), `v` (le verdict tel que l'agent l'a rendu), `d` (deux à quatre phrases simples, sans jargon), `src` (chemin du fichier qui fait foi).
+Mettre aussi à jour la collection `decisions` (un document par décision attendue de l'humain : `ordre`, `titre`, `detail` ; supprimer celles qui sont prises) et `reglages/page` (`maj` : la date du jour en toutes lettres).
+N'écrire que ce qui est dans les fichiers du dépôt : un verdict non rendu ne s'invente pas. Si l'outil n'est pas disponible, le dire dans le résumé au lieu de passer sous silence.
