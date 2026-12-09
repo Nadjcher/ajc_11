@@ -79,7 +79,8 @@ Chaque document de `produits` peut porter un champ `plan`, que la page dessine e
 - Un écran peut porter `capture` (`shots/<nom>.jpg`) : la page affiche alors l'écran réel par-dessus sa maquette. Les captures sont des fichiers publiés avec la page ; en ajouter demande de la republier, ce qui se fait à la demande de l'humain, pas à chaque étape.
 
 ### Note d'une idée
-Chaque idée du portefeuille a son couloir sur la page, de l'idée au SaaS, et une note sur 25 : cinq critères de 1 (faible) à 5 (fort) dans le champ `note` du document `idees/<id>` : `probleme` (réel et fréquent), `paiement` (quelqu'un paierait), `concurrence` (peu d'alternatives gratuites), `construction` (simple à construire), `risque` (peu de risque légal ou réglementaire). Avec `notePar` (qui a noté) et `noteRaison` (une phrase, faits à l'appui).
-- Le cadrage propose une note, `notePar` : « cadrage ». Après le rapport de l'expert, la réviser d'après ce qu'il a vérifié, `notePar` : « expert, d'après son rapport ».
-- Une note se justifie comme un avis : pas de 4 ou 5 en `concurrence` sans avoir cherché les alternatives, pas de note sur ce qui n'a pas été vérifié (laisser le critère vide).
-- Si `notePar` vaut « vous », c'est l'humain qui a noté : ne pas écraser sa note, lui dire en quoi celle de l'expert diffère.
+Chaque idée du portefeuille a son couloir sur la page, de l'idée au SaaS, et une note sur 25. **Seul l'expert note** : ni l'humain, ni le cadrage, ni la session. La note est la section « Note de l'idée » de son rapport ; la recopier telle quelle dans le document `idees/<id>` :
+- `note` : les cinq critères notés de 1 à 5, `probleme`, `paiement`, `concurrence`, `construction`, `risque` (omettre un critère « non noté ») ;
+- `preuves` : pour chaque critère, `chiffres` (le texte de la colonne « Chiffres vérifiés », mot pour mot), `source` (l'adresse https) et `sourceNom` (deux ou trois mots) ;
+- `notePar` : « l'expert <domaine> », `noteLe` : la date du rapport, `noteRaison` : sa phrase de conclusion.
+Ne rien arrondir, compléter ni corriger : un critère sans chiffre reste vide. Pour faire noter une idée déjà relue sans refaire la relecture, lancer l'agent `expert` en mode `note`.
