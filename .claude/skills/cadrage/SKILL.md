@@ -44,4 +44,4 @@ Comptes, paiement, e-mail, services tiers : oui/non pour chacun.
 Règles :
 - Tout chiffre de marché non sourcé est marqué « estimation ». Ne pas inventer de statistiques.
 - Si l'idée paraît faible, le dire en tête de la réponse et dans « Avis de cadrage », pas seulement dans « Hypothèses à risque ».
-- Terminer en indiquant l'étape suivante, `/usine expert <slug>` : le brief est relu par l'expert du domaine avant que l'humain le valide en écrivant `Statut : validé` en première ligne.
+- Le brief est relu par l'expert du domaine dans la même étape (voir « Étape cadrage » de la commande `/usine`), avant que l'humain le valide en écrivant `Statut : validé` en première ligne.
