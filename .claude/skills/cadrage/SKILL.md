@@ -6,6 +6,15 @@ Produire `apps/<slug>/docs/brief.md`, une page au plus. Aucun code à cette éta
 
 Si l'idée est trop vague pour nommer un client précis, poser trois questions au plus avant d'écrire.
 
+## Avis sur l'idée, avant le brief
+L'humain veut un avis juste, pas un encouragement. Avant d'écrire le brief, chercher ce que le client utilise déjà : deux ou trois alternatives réelles, avec leur prix relevé sur le site de l'éditeur si un outil de recherche web est disponible. Puis donner l'avis, dans la réponse et dans la section « Avis de cadrage » du brief :
+- **À construire**, **Incertain** ou **Pas intéressant tel quel**, en un mot, puis les raisons.
+- Chaque raison négative nomme un fait : un concurrent et son prix, une obligation et sa date, un usage. Pas de « marché saturé » sans noms. Ce qui n'a pas pu être vérifié est marqué « estimation ».
+- Dans les deux sens : ne pas enjoliver une idée faible, ne pas condamner une idée sans preuve.
+- Si l'avis n'est pas « À construire », proposer une ou deux idées voisines plus prometteuses : pour qui, pourquoi ce client paierait, comment le tester à bas coût. S'il n'y en a pas, l'écrire.
+
+Si l'avis est « Pas intéressant tel quel », écrire quand même le brief de l'idée demandée, pour que l'expert puisse le contredire, et s'arrêter en demandant à l'humain s'il préfère cadrer une des idées voisines.
+
 ```
 Statut : brouillon
 
@@ -26,11 +35,13 @@ Ce qu'on refuse de construire maintenant.
 Formule(s), prix, et pourquoi ce niveau (alternatives et leurs prix si connus).
 ## Hypothèses à risque
 Les deux ou trois paris qui, s'ils sont faux, tuent le projet. Comment les tester à bas coût.
+## Avis de cadrage
+À construire | Incertain | Pas intéressant tel quel — les raisons, faits à l'appui, et les idées voisines proposées s'il y en a.
 ## Besoins techniques
 Comptes, paiement, e-mail, services tiers : oui/non pour chacun.
 ```
 
 Règles :
 - Tout chiffre de marché non sourcé est marqué « estimation ». Ne pas inventer de statistiques.
-- Si l'idée paraît faible, le dire dans « Hypothèses à risque » plutôt que l'enjoliver.
+- Si l'idée paraît faible, le dire en tête de la réponse et dans « Avis de cadrage », pas seulement dans « Hypothèses à risque ».
 - Terminer en indiquant l'étape suivante, `/usine expert <slug>` : le brief est relu par l'expert du domaine avant que l'humain le valide en écrivant `Statut : validé` en première ligne.
